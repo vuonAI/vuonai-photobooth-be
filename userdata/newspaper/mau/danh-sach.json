@@ -1,0 +1,214 @@
+[
+ {
+  "slug": "saigon",
+  "id": "BaoXua01",
+  "ten": "Sài Gòn 1935",
+  "giay_cu": "userdata/newspaper/mau/saigon-giay-cu.png",
+  "in_an": "userdata/newspaper/mau/saigon-in-an.png",
+  "rong": 1654,
+  "cao": 2339,
+  "o_anh": {
+   "pos_x": 70,
+   "pos_y": 656,
+   "width": 1514,
+   "height": 852
+  },
+  "ngay": {
+   "text": "Phát hành ngày {date}",
+   "pos_x": 76,
+   "pos_y": 299,
+   "font": "userdata/newspaper/fonts/OldStandard-Italic.ttf",
+   "font_size": 26,
+   "color": "#211b17"
+  }
+ },
+ {
+  "slug": "london",
+  "id": "BaoAnh01",
+  "ten": "London 1890",
+  "giay_cu": "userdata/newspaper/mau/london-giay-cu.png",
+  "in_an": "userdata/newspaper/mau/london-in-an.png",
+  "o_anh": {
+   "pos_x": 70,
+   "pos_y": 651,
+   "width": 1128,
+   "height": 752
+  },
+  "ngay": {
+   "text": "London, {date}.",
+   "pos_x": 76,
+   "pos_y": 343,
+   "font": "userdata/newspaper/fonts/IMFeENit28P.ttf",
+   "font_size": 28,
+   "color": "#1c1a18"
+  }
+ },
+ {
+  "slug": "newyork",
+  "id": "BaoMy001",
+  "ten": "New York 1925",
+  "giay_cu": "userdata/newspaper/mau/newyork-giay-cu.png",
+  "in_an": "userdata/newspaper/mau/newyork-in-an.png",
+  "o_anh": {
+   "pos_x": 70,
+   "pos_y": 968,
+   "width": 1016,
+   "height": 677
+  },
+  "ngay": {
+   "text": "NEW YORK, {date}",
+   "pos_x": 76,
+   "pos_y": 203,
+   "font": "userdata/newspaper/fonts/OldStandard-Bold.ttf",
+   "font_size": 26,
+   "color": "#181716"
+  }
+ },
+ {
+  "slug": "paris",
+  "id": "BaoPhap1",
+  "ten": "Paris 1900",
+  "giay_cu": "userdata/newspaper/mau/paris-giay-cu.png",
+  "in_an": "userdata/newspaper/mau/paris-in-an.png",
+  "o_anh": {
+   "pos_x": 130,
+   "pos_y": 437,
+   "width": 1394,
+   "height": 960
+  },
+  "ngay": {
+   "text": "Paris, le {date}",
+   "pos_x": 80,
+   "pos_y": 337,
+   "font": "userdata/newspaper/fonts/OldStandard-Italic.ttf",
+   "font_size": 27,
+   "color": "#2e2118"
+  }
+ },
+ {
+  "slug": "berlin",
+  "id": "BaoDuc01",
+  "ten": "Berlin 1925",
+  "giay_cu": "userdata/newspaper/mau/berlin-giay-cu.png",
+  "in_an": "userdata/newspaper/mau/berlin-in-an.png",
+  "o_anh": {
+   "pos_x": 456,
+   "pos_y": 665,
+   "width": 1128,
+   "height": 752
+  },
+  "ngay": {
+   "text": "Berlin, den {date}",
+   "pos_x": 76,
+   "pos_y": 328,
+   "font": "userdata/newspaper/fonts/OldStandard-Regular.ttf",
+   "font_size": 26,
+   "color": "#1e1b18"
+  }
+ },
+ {
+  "slug": "roma",
+  "id": "BaoY0001",
+  "ten": "Roma 1955",
+  "giay_cu": "userdata/newspaper/mau/roma-giay-cu.png",
+  "in_an": "userdata/newspaper/mau/roma-in-an.png",
+  "o_anh": {
+   "pos_x": 70,
+   "pos_y": 575,
+   "width": 1128,
+   "height": 752
+  },
+  "ngay": {
+   "text": "Roma, {date}",
+   "pos_x": 76,
+   "pos_y": 207,
+   "font": "userdata/newspaper/fonts/OldStandard-Regular.ttf",
+   "font_size": 26,
+   "color": "#281a1e"
+  }
+ },
+ {
+  "slug": "moskva",
+  "id": "BaoNga01",
+  "ten": "Moskva 1925",
+  "giay_cu": "userdata/newspaper/mau/moskva-giay-cu.png",
+  "in_an": "userdata/newspaper/mau/moskva-in-an.png",
+  "o_anh": {
+   "pos_x": 208,
+   "pos_y": 900,
+   "width": 1010,
+   "height": 673
+  },
+  "ngay": {
+   "text": "Москва, {date}",
+   "pos_x": 204,
+   "pos_y": 441,
+   "font": "userdata/newspaper/fonts/PTSerif-Regular.ttf",
+   "font_size": 27,
+   "color": "#1a1816"
+  }
+ },
+ {
+  "slug": "tokyo",
+  "id": "BaoNhat1",
+  "ten": "Tokyo 1935",
+  "giay_cu": "userdata/newspaper/mau/tokyo-giay-cu.png",
+  "in_an": "userdata/newspaper/mau/tokyo-in-an.png",
+  "o_anh": {
+   "pos_x": 70,
+   "pos_y": 299,
+   "width": 1252,
+   "height": 710
+  },
+  "ngay": {
+   "text": "{date}　発行",
+   "pos_x": 76,
+   "pos_y": 58,
+   "font": "userdata/newspaper/fonts/ShipporiMincho-Regular.ttf",
+   "font_size": 27,
+   "color": "#1e1c1b"
+  }
+ },
+ {
+  "slug": "shanghai",
+  "id": "BaoTrung",
+  "ten": "Thượng Hải 1935",
+  "giay_cu": "userdata/newspaper/mau/shanghai-giay-cu.png",
+  "in_an": "userdata/newspaper/mau/shanghai-in-an.png",
+  "o_anh": {
+   "pos_x": 284,
+   "pos_y": 436,
+   "width": 986,
+   "height": 680
+  },
+  "ngay": {
+   "text": "{date}　發行",
+   "pos_x": 76,
+   "pos_y": 359,
+   "font": "userdata/newspaper/fonts/ShipporiMincho-Regular.ttf",
+   "font_size": 27,
+   "color": "#201b18"
+  }
+ },
+ {
+  "slug": "mientay",
+  "id": "BaoCaoBo",
+  "ten": "Miền Tây 1880",
+  "giay_cu": "userdata/newspaper/mau/mientay-giay-cu.png",
+  "in_an": "userdata/newspaper/mau/mientay-in-an.png",
+  "o_anh": {
+   "pos_x": 257,
+   "pos_y": 800,
+   "width": 1140,
+   "height": 760
+  },
+  "ngay": {
+   "text": "Dusty Creek, {date}",
+   "pos_x": 100,
+   "pos_y": 213,
+   "font": "userdata/newspaper/fonts/IMFeENit28P.ttf",
+   "font_size": 30,
+   "color": "#362314"
+  }
+ }
+]

@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Nhật Báo Kỷ Niệm</title>
+<style>
+@font-face {
+  font-family: "Alfa Slab One";
+  src: url("../fonts/AlfaSlabOne-Regular.ttf") format("truetype");
+  font-display: block;
+}
+@font-face {
+  font-family: "Oswald";
+  src: url("../fonts/Oswald-Variable.ttf") format("truetype");
+  font-weight: 200 700;
+  font-display: block;
+}
+
+:root {
+  --den: #0a0908;          /* màn hình đen như máy ảnh của quầy báo */
+  --den-noi: #1a1714;
+  --vang: #e2ae48;         /* đồng thau */
+  --vang-toi: #8a6520;
+  --kem: #f7eed8;          /* giấy báo */
+  --kem-mo: rgba(247, 238, 216, .72);
+  --do: #c9271d;           /* ruy-băng đỏ */
+  --do-toi: #8d1810;
+  --vang-ruy-bang: #f2c12e;
+
+  --chu-tit: "Alfa Slab One", "Rockwell", serif;
+  --chu: "Oswald", "Arial Narrow", sans-serif;
+
+  --le: 24px;
+  --vien: 12px;            /* khoảng từ mép màn hình tới đường viền vàng */
+}
+@media (min-width: 1600px), (min-height: 1600px) {
+  :root { --le: 40px; --vien: 16px; }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--den);
+  color: var(--kem);
+  font-family: var(--chu);
+  font-size: clamp(18px, 1.1vmin + 1vmax, 28px);
+  line-height: 1.4;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* đường viền vàng chạy quanh màn hình */
+body::before {
+  content: "";
+  position: fixed;
+  inset: var(--vien);
+  border: 2px solid var(--vang);
+  border-radius: 20px;
+  pointer-events: none;
+  z-index: 8;
+}
+
+button { font: inherit; color: inherit; cursor: pointer; }
+
+:focus-visible { outline: 3px solid var(--kem); outline-offset: 4px; }
+
+.man {
+  position: fixed;
+  inset: var(--vien);
+  display: none;
+  padding: var(--le);
+  gap: var(--le);
+}
+body[data-man="khung"] #man-khung,
+body[data-man="toa-soan"] #man-toa-soan,
+body[data-man="xong"] #man-xong { display: grid; }
+
+/* ---------- tít lớn: ngôi sao ở trên, tia hai bên ---------- */
+.tit {
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  font-family: var(--chu-tit);
+  font-weight: 400;
+  font-size: clamp(30px, 5.4vmin, 76px);
+  line-height: 1.24;
+  letter-spacing: .01em;
+  text-transform: uppercase;
+  text-align: center;
+}
+.tit-sao { width: .5em; height: .5em; fill: var(--vang); }
+.tit-dong {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4em;
+}
+.tit-chu b { font-weight: 400; color: var(--vang); }
+.tia {
+  flex: none;
+  width: .62em;
+  height: .8em;
+  fill: none;
+  stroke: var(--vang);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.tia-phai { transform: scaleX(-1); }
+
+/* ---------- biển đồng: nút chính và bảng tên ---------- */
+.bien {
+  min-height: 72px;
+  padding: 0 32px;
+  border: 2px solid var(--vang-toi);
+  border-radius: 8px;
+  background:
+    radial-gradient(circle at 12px 12px, var(--vang-toi) 0 3px, transparent 3.5px),
+    radial-gradient(circle at calc(100% - 12px) 12px, var(--vang-toi) 0 3px, transparent 3.5px),
+    radial-gradient(circle at 12px calc(100% - 12px), var(--vang-toi) 0 3px, transparent 3.5px),
+    radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), var(--vang-toi) 0 3px, transparent 3.5px),
+    var(--vang);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35), inset 0 -4px 0 rgba(0, 0, 0, .22);
+  color: var(--den);
+  font-weight: 700;
+  font-size: 1.15em;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: transform .08s ease-out, box-shadow .08s ease-out;
+}
+button.bien:active:not([disabled]) {
+  transform: translateY(2px);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .2), inset 0 -2px 0 rgba(0, 0, 0, .22);
+}
+.bien-phu {
+  background: var(--den);
+  border-color: var(--vang);
+  box-shadow: none;
+  color: var(--vang);
+}
+button.bien-phu:active:not([disabled]) { background: var(--den-noi); box-shadow: none; }
+.bien[disabled] { opacity: .45; cursor: default; }
+
+.bang-ten {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-height: 0;
+  width: 100%;
+  padding: 12px 24px 14px;
+  font-size: 1em;
+  white-space: normal;
+}
+.bang-ten strong { font-size: 1.12em; font-weight: 700; line-height: 1.15; }
+.bang-ten span { font-weight: 500; font-size: .68em; letter-spacing: .08em; }
+
+/* ---------- nút tròn viền vàng: mũi tên, phím chữ ---------- */
+.nut-tron {
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--vang);
+  background: var(--den);
+  display: grid;
+  place-items: center;
+  transition: background-color .12s ease-out, transform .08s ease-out;
+}
+.nut-tron svg { width: 28px; height: 28px; fill: none; stroke: var(--vang); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.nut-tron:active { background: var(--den-noi); transform: scale(.94); }
+
+/* ---------- tờ báo: xấp giấy có hai tờ ló ra phía sau ---------- */
+.san-bao {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  perspective: 1800px;
+}
+.to {
+  --cao: min(94cqh, 92cqw * 2339 / 1654);
+  --lech: calc(var(--cao) * .009);
+  position: relative;
+  height: var(--cao);
+  aspect-ratio: 1654 / 2339;
+  background: #d9cdae;
+  box-shadow:
+    var(--lech) var(--lech) 0 -1px #e6d9b8, var(--lech) var(--lech) 0 0 #5d523c,
+    calc(var(--lech) * 2) calc(var(--lech) * 2) 0 -1px #d6c8a3, calc(var(--lech) * 2) calc(var(--lech) * 2) 0 0 #5d523c;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+.to > img { position: absolute; display: block; }
+.to .lop, .to .trang-day { inset: 0; width: 100%; height: 100%; }
+
+/* ---------- màn 1: khách đứng trong khung báo ---------- */
+#man-khung {
+  grid-template-columns: minmax(0, 1fr) clamp(240px, 26vw, 420px);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+#man-khung .tit { grid-column: 1 / -1; }
+/* ô ảnh của mẫu đang chọn; --ox, --oy, --or, --oc do script đặt theo từng mẫu */
+.to .song, .to .o-anh {
+  left: var(--ox);
+  top: var(--oy);
+  width: var(--or);
+  height: var(--oc);
+}
+.to .song {
+  object-fit: cover;
+  transform: scaleX(-1);
+  /* cùng công thức với bộ lọc đen trắng in lên báo */
+  filter: sepia(.3) contrast(1.1) brightness(1.1) grayscale(1);
+  background: #2a2622;
+}
+.to .song:not([src]) { visibility: hidden; }
+.o-anh {
+  position: absolute;
+  container-type: size;
+  overflow: hidden;
+  pointer-events: none;
+}
+.dem {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--chu-tit);
+  font-size: 62cqh;
+  line-height: 1;
+  color: var(--kem);
+  -webkit-text-stroke: .04em var(--den);
+  paint-order: stroke fill;
+  text-shadow: 0 .05em 0 var(--den);
+}
+.dem span { display: block; animation: nhay .9s ease-out both; }
+.dem .loi { font-size: .3em; text-transform: uppercase; color: var(--vang); }
+@keyframes nhay {
+  from { transform: scale(1.5) rotate(-6deg); opacity: 0; }
+  18% { transform: none; opacity: 1; }
+  80% { opacity: 1; }
+  to { opacity: .3; }
+}
+.chop { position: absolute; inset: 0; background: #fff; opacity: 0; }
+.chop.sang { animation: chop .8s ease-out; }
+@keyframes chop { from { opacity: 1; } to { opacity: 0; } }
+
+.ban-dieu-khien {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+  text-align: center;
+}
+.doi-to {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.ten-to { display: grid; gap: 4px; min-width: 0; }
+.ruy-bang {
+  padding: .22em .7em .3em;
+  background: var(--do);
+  color: var(--kem);
+  font-family: var(--chu-tit);
+  font-size: clamp(13px, 1.3vw, 24px);
+  line-height: 1.25;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  clip-path: polygon(0 0, 100% 0, calc(100% - .5em) 50%, 100% 100%, 0 100%, .5em 50%);
+}
+.thu-tu { color: var(--kem-mo); font-size: .8em; font-variant-numeric: tabular-nums; }
+.nut-chup {
+  width: clamp(136px, 18vmin, 208px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 6px solid var(--vang);
+  background: var(--do);
+  box-shadow: 0 0 0 6px var(--den), 0 0 0 8px var(--vang-toi), inset 0 4px 0 rgba(255, 255, 255, .28), inset 0 -8px 0 rgba(0, 0, 0, .25);
+  font-family: var(--chu-tit);
+  font-size: clamp(26px, 3.8vmin, 44px);
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--kem);
+  transition: transform .08s ease-out, background-color .15s ease-out;
+}
+.nut-chup:active:not([disabled]) { transform: scale(.96); background: var(--do-toi); }
+.nut-chup[disabled] { background: #4a2b27; border-color: var(--vang-toi); color: rgba(247, 238, 216, .45); cursor: default; }
+.ghi-chu { margin: 0; color: var(--kem-mo); max-width: 17em; }
+
+/* ---------- màn 2: tòa soạn (tên, kiểu tít, nước ảnh) ---------- */
+#man-toa-soan {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  align-items: center;
+}
+/* cột chứa tờ báo phải cao hết màn thì tờ báo mới có chỗ để tính cỡ */
+#man-toa-soan .san-bao, #man-xong .san-bao { align-self: stretch; }
+.to .trang-day { opacity: 0; transition: opacity .35s ease-out; }
+.to .trang-day.hien { opacity: 1; }
+/* ảnh vừa chụp hiện dần như đang tráng phim */
+.to.trang-phim { animation: trang-phim 1.1s ease-out both; }
+@keyframes trang-phim {
+  from { filter: brightness(2.4) contrast(.4) blur(6px); transform: scale(.94) rotate(-2.5deg); }
+  to { filter: none; transform: none; }
+}
+.ban-soan {
+  display: grid;
+  gap: 20px;
+  align-content: center;
+  min-width: 0;
+}
+.ban-soan .tit { font-size: clamp(26px, 4vmin, 56px); }
+/* đang gõ tên thì nhường chỗ cho bàn phím */
+.ban-soan:has(.ban-phim.mo) .tit, .ban-soan:has(.ban-phim.mo) .muc-to { display: none; }
+.muc { display: grid; gap: 8px; min-width: 0; }
+.muc-ten {
+  color: var(--kem-mo);
+  font-size: .86em;
+}
+.hang-chon { display: flex; flex-wrap: wrap; gap: 8px; }
+.the-chon {
+  min-height: 56px;
+  padding: 0 20px;
+  border: 2px solid var(--vang-toi);
+  border-radius: 8px;
+  background: var(--den);
+  color: var(--kem);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color .12s ease-out, border-color .12s ease-out, color .12s ease-out;
+}
+.the-chon[aria-pressed="true"] { background: var(--vang); border-color: var(--vang); color: var(--den); font-weight: 600; }
+.o-ten {
+  display: flex;
+  align-items: center;
+  min-height: 64px;
+  padding: 0 20px;
+  border: 2px solid var(--vang);
+  border-radius: 8px;
+  background: var(--den-noi);
+  font-family: var(--chu-tit);
+  font-size: 1.3em;
+  letter-spacing: .04em;
+  text-align: left;
+  color: var(--kem);
+}
+.o-ten:empty::before, .o-ten.trong::before { content: "Chạm để nhập tên"; font-family: var(--chu); font-size: .78em; letter-spacing: 0; color: var(--kem-mo); }
+.o-ten.dang-go::after {
+  content: "";
+  width: 3px;
+  height: 1.1em;
+  margin-left: 4px;
+  background: var(--vang);
+  animation: nhap-nhay 1s steps(1) infinite;
+}
+@keyframes nhap-nhay { 50% { opacity: 0; } }
+.ban-phim { display: none; gap: 6px; justify-items: center; }
+.ban-phim.mo { display: grid; }
+.hang-phim { display: flex; gap: 6px; justify-content: center; }
+.phim {
+  width: clamp(36px, 3.4vw, 52px);
+  height: clamp(36px, 3.4vw, 52px);
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--vang-toi);
+  background: var(--den);
+  color: var(--kem);
+  font-weight: 600;
+  font-size: .9em;
+}
+.phim:active { background: var(--vang); color: var(--den); }
+.phim-dai { width: auto; padding: 0 20px; border-radius: 26px; }
+/* phóng viên AI gõ dòng tít */
+.dong-ai {
+  min-height: 2.9em;
+  padding: 8px 16px;
+  border-left: 4px solid var(--vang);
+  background: var(--den-noi);
+  text-align: left;
+}
+.dong-ai small { display: block; color: var(--kem-mo); font-size: .76em; }
+.dong-ai strong { font-family: var(--chu-tit); font-weight: 400; color: var(--kem); text-transform: uppercase; }
+.dong-ai.dang-viet strong::after { content: "▌"; color: var(--vang); animation: nhap-nhay .7s steps(1) infinite; }
+.hang-nut { display: grid; grid-template-columns: 1fr 1.4fr; gap: 16px; }
+.hang-nut .bien { padding-inline: 16px; }
+
+/* ---------- màn 3: số báo ra lò ---------- */
+#man-xong {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+}
+/* tờ báo trồi lên từ khe máy in */
+.to.ra-lo { animation: ra-lo 1.5s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes ra-lo {
+  from { clip-path: inset(0 0 100% 0); transform: translateY(46%) rotate(-1.5deg); }
+  55% { clip-path: inset(0 0 0 0); transform: translateY(-2%) rotate(-1.5deg); }
+  70% { transform: translateY(1%) rotate(-1.5deg); }
+  to { clip-path: inset(-5% -5% -5% -5%); transform: rotate(-1.5deg); }
+}
+.viec-tiep { display: grid; justify-items: center; gap: var(--le); text-align: center; }
+.nut-xong { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; width: min(100%, 22em); }
+.nut-xong .bien:first-child { grid-column: 1 / -1; }
+.nut-xong .bien { padding-inline: 16px; }
+.ma-qr { display: none; grid-template-columns: auto minmax(0, 12em); align-items: center; gap: 24px; text-align: left; }
+.ma-qr.co { display: grid; }
+.khung-qr { position: relative; padding: 16px; }
+.khung-qr::before, .khung-qr::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 4px solid var(--vang);
+  border-radius: 8px;
+  pointer-events: none;
+}
+.khung-qr::before { clip-path: polygon(0 0, 28% 0, 28% 28%, 0 28%, 0 72%, 28% 72%, 28% 100%, 0 100%); }
+.khung-qr::after { clip-path: polygon(100% 0, 72% 0, 72% 28%, 100% 28%, 100% 72%, 72% 72%, 72% 100%, 100% 100%); }
+.khung-qr svg { display: block; width: clamp(128px, 20vmin, 200px); height: auto; background: var(--kem); padding: 8px; border-radius: 4px; }
+.ma-qr p, .hen-ve { margin: 0; color: var(--kem-mo); }
+#tu-ve { font-variant-numeric: tabular-nums; }
+
+/* chuyển màn: màn mới trượt nhẹ lên */
+.man.vao > * { animation: vao-man .45s ease-out both; }
+.man.vao > :nth-child(2) { animation-delay: 70ms; }
+.man.vao > :nth-child(3) { animation-delay: 140ms; }
+@keyframes vao-man { from { opacity: 0; translate: 0 24px; } }
+
+/* ---------- lớp chờ và thông báo ---------- */
+.dang-in {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: none;
+  place-items: center;
+  background: rgba(10, 9, 8, .88);
+  font-family: var(--chu-tit);
+  font-size: clamp(32px, 5.4vmin, 72px);
+  text-transform: uppercase;
+  color: var(--kem);
+}
+body[data-buoc="in"] .dang-in { display: grid; }
+
+.bao-tin {
+  position: fixed;
+  left: 50%;
+  top: calc(var(--vien) + var(--le));
+  z-index: 9;
+  translate: -50% 0;
+  max-width: min(88vw, 34em);
+  padding: 12px 24px;
+  border-radius: 4px;
+  border-bottom: 4px solid var(--vang);
+  background: var(--kem);
+  color: var(--den);
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s ease-out;
+}
+.bao-tin.hien { opacity: 1; }
+.bao-tin.loi { border-bottom-color: var(--do); }
+
+/* ---------- màn hình dọc ---------- */
+@media (orientation: portrait) {
+  #man-khung { grid-template-columns: none; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .tit { font-size: clamp(28px, 6.4vw, 84px); line-height: 1.2; }
+  .ban-dieu-khien { gap: 20px; }
+  .doi-to { max-width: 30em; }
+  .ruy-bang { font-size: clamp(18px, 4vw, 40px); }
+  .nut-chup { width: clamp(150px, 24vmin, 250px); font-size: clamp(30px, 5.4vmin, 60px); }
+
+  #man-toa-soan { grid-template-columns: none; grid-template-rows: minmax(0, 1fr) auto; }
+  .ban-soan .tit { display: none; }
+  .phim { width: clamp(40px, 7.6vw, 76px); height: clamp(40px, 7.6vw, 76px); }
+  .phim-dai { width: auto; white-space: nowrap; }
+
+  #man-xong { grid-template-columns: none; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; }
+  #man-xong .san-bao { width: 100%; height: 100%; }
+}
+@media (orientation: landscape) and (max-height: 820px) {
+  .ban-soan { gap: 12px; }
+  .ban-soan .tit { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body data-man="khung" data-buoc="san-sang">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="hinh-sao" viewBox="0 0 24 24"><path d="M12 1.5l3 6.9 7.5.7-5.7 5 1.7 7.4L12 17.6l-6.5 3.9 1.7-7.4-5.7-5 7.5-.7z"/></symbol>
+  <symbol id="hinh-tia" viewBox="0 0 40 52"><path d="M36 12 10 3M34 26H3M36 40 10 49"/></symbol>
+  <symbol id="mui-trai" viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></symbol>
+  <symbol id="mui-phai" viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></symbol>
+</svg>
+
+<!-- Màn 1: khách thấy mình nằm sẵn trong khung báo, đổi khung rồi chụp. Mở lên là ở đây. -->
+<main class="man" id="man-khung">
+  <h1 class="tit">
+    <svg class="tit-sao"><use href="#hinh-sao"/></svg>
+    <span class="tit-dong">
+      <svg class="tia"><use href="#hinh-tia"/></svg>
+      <span class="tit-chu">Bước vào <b>trang nhất</b></span>
+      <svg class="tia tia-phai"><use href="#hinh-tia"/></svg>
+    </span>
+  </h1>
+  <div class="san-bao">
+    <div class="to" id="to-song">
+      <img class="song" id="hinh-song" alt="Hình trực tiếp từ camera">
+      <img class="lop" id="lop-bao" alt="">
+      <div class="o-anh">
+        <div class="dem" id="dem" aria-live="assertive"></div>
+        <div class="chop" id="chop"></div>
+      </div>
+    </div>
+  </div>
+  <div class="ban-dieu-khien">
+    <div class="bien bang-ten" id="ten-bao"><strong>Nhật Báo Kỷ Niệm</strong><span>Chuyện của bạn, lên mặt báo</span></div>
+    <div class="doi-to">
+      <button class="nut-tron" id="nut-truoc" type="button" aria-label="Tờ báo trước"><svg aria-hidden="true"><use href="#mui-trai"/></svg></button>
+      <div class="ten-to" aria-live="polite"><span class="ruy-bang" id="ten-to">&nbsp;</span><span class="thu-tu" id="thu-tu">&nbsp;</span></div>
+      <button class="nut-tron" id="nut-sau" type="button" aria-label="Tờ báo sau"><svg aria-hidden="true"><use href="#mui-phai"/></svg></button>
+    </div>
+    <button class="nut-chup" id="nut-chup" type="button">Chụp</button>
+    <p class="ghi-chu">Đổi tờ báo bằng hai mũi tên, bấm nút đỏ, máy đếm <span id="so-giay">5</span> giây rồi chụp</p>
+  </div>
+</main>
+
+<!-- Màn 2: tòa soạn. Nhập tên, chọn kiểu tít cho phóng viên AI viết, chọn nước ảnh. -->
+<main class="man" id="man-toa-soan">
+  <div class="san-bao">
+    <div class="to" id="to-soan">
+      <img class="trang-day hien" id="trang-a" alt="Trang báo của bạn">
+      <img class="trang-day" id="trang-b" alt="">
+    </div>
+  </div>
+  <div class="ban-soan">
+    <h1 class="tit">
+      <svg class="tit-sao"><use href="#hinh-sao"/></svg>
+      <span class="tit-dong">
+        <svg class="tia"><use href="#hinh-tia"/></svg>
+        <span class="tit-chu">Tòa soạn <b>lên khuôn</b></span>
+        <svg class="tia tia-phai"><use href="#hinh-tia"/></svg>
+      </span>
+    </h1>
+    <div class="muc muc-to">
+      <span class="muc-ten">Tờ báo</span>
+      <div class="doi-to">
+        <button class="nut-tron" id="soan-truoc" type="button" aria-label="Tờ báo trước"><svg aria-hidden="true"><use href="#mui-trai"/></svg></button>
+        <div class="ten-to"><span class="ruy-bang" id="soan-ten-to">&nbsp;</span></div>
+        <button class="nut-tron" id="soan-sau" type="button" aria-label="Tờ báo sau"><svg aria-hidden="true"><use href="#mui-phai"/></svg></button>
+      </div>
+    </div>
+    <div class="muc">
+      <span class="muc-ten">Tên lên báo</span>
+      <button class="o-ten trong" id="o-ten" type="button" aria-label="Tên lên báo"></button>
+      <div class="ban-phim" id="ban-phim"></div>
+    </div>
+    <div class="muc">
+      <span class="muc-ten">Kiểu tít cho phóng viên AI viết</span>
+      <div class="hang-chon" id="chon-chu-de"></div>
+      <div class="dong-ai" id="dong-ai" hidden><small id="ai-nhan">Phóng viên AI</small><strong id="ai-tit"></strong></div>
+    </div>
+    <div class="muc">
+      <span class="muc-ten">Nước ảnh</span>
+      <div class="hang-chon" id="chon-loc"></div>
+    </div>
+    <div class="hang-nut">
+      <button class="bien bien-phu" id="nut-chup-lai" type="button">Chụp lại</button>
+      <button class="bien" id="nut-ra-bao" type="button">Ra báo</button>
+    </div>
+  </div>
+</main>
+
+<!-- Màn 3: số báo đã xong. -->
+<main class="man" id="man-xong">
+  <div class="san-bao"><div class="to" id="to-xong-khung"><img class="trang-day hien" id="to-xong" alt="Trang nhất của bạn"></div></div>
+  <div class="viec-tiep">
+    <h1 class="tit">
+      <svg class="tit-sao"><use href="#hinh-sao"/></svg>
+      <span class="tit-dong">
+        <svg class="tia"><use href="#hinh-tia"/></svg>
+        <span class="tit-chu">Số báo <b>đã ra lò</b></span>
+        <svg class="tia tia-phai"><use href="#hinh-tia"/></svg>
+      </span>
+    </h1>
+    <div class="ma-qr" id="ma-qr">
+      <div class="khung-qr" id="hinh-qr"></div>
+      <p>Quét mã để tải trang báo về điện thoại</p>
+    </div>
+    <div class="nut-xong">
+      <button class="bien" id="nut-in" type="button">In báo</button>
+      <button class="bien bien-phu" id="nut-sua" type="button">Sửa lại</button>
+      <button class="bien bien-phu" id="nut-moi" type="button">Chụp tấm mới</button>
+    </div>
+    <p class="hen-ve">Tự về màn chụp sau <span id="tu-ve">60</span> giây</p>
+  </div>
+</main>
+
+<div class="dang-in">Đang lên khuôn</div>
+<div class="bao-tin" id="bao-tin" role="status"></div>
+
+<script src="qrcode.js"></script>
+<script>
+"use strict";
+
+// ---------- cấu hình ----------
+const HANH_DONG_CHUP = "ChupBao1";      // hành động chụp một ảnh trong photobooth-app
+const BO_LOC = "BaoXua.";               // plugin bao_xua: BaoXua.<slug> hoặc BaoXua.<slug>--<nước ảnh>
+const DANH_SACH_MAU = "../mau/danh-sach.json";
+const LOP_NHO = (slug) => `../mau/nho/${slug}.png`;
+const HINH_SONG = "/api/aquisition/stream.mjpg";
+const CONG_KHACH = `http://${location.hostname}:8001/khach`;   // plugin bao_xua nhận tên khách ở đây
+const CHO_SOAN_GIAY = 180;              // không ai chạm ở tòa soạn thì về màn chụp
+const CHO_XONG_GIAY = 60;
+const TRANG_QUAN_TRI = "/#/admin";
+const TEN_DAI_NHAT = 16;
+const TRANG_RONG = 1654, TRANG_CAO = 2339;
+const NUOC_ANH = [["", "Đen trắng"], ["nau", "Nâu xưa"], ["mau", "Màu phim"], ["dam", "Đậm nét"]];
+const KIEU_TIT = [["", "Không tít"], ["anh-hung", "Người hùng"], ["hai-huoc", "Hài hước"], ["noi-tieng", "Nổi tiếng"]];
+
+// ---------- trạng thái ----------
+const $ = (id) => document.getElementById(id);
+let mau = [];            // [{slug, ten, o_anh}]
+let iMau = 0;            // tờ báo đang chọn
+let anhId = null;        // ảnh khách vừa chụp
+let loc = "", chuDe = "", ten = "";
+let titHienTai = "";     // dòng tít phóng viên AI vừa viết cho tờ đang chọn
+let dangChup = false, dangLat = false;
+let hanhDongIn = null;
+let henDem = 0, henVe = 0, henTin = 0, henCanhGac = 0, henAi = 0;
+let luotXem = 0;         // tăng mỗi lần đổi bản xem trước, để ảnh cũ về muộn không đè ảnh mới
+
+// Holobox (cửa sổ khác của cùng trình duyệt) nghe kênh này để hiện đúng tờ báo khách đang chọn
+const kenh = "BroadcastChannel" in window ? new BroadcastChannel("bao-xua") : null;
+function baoHolobox() {
+  if (!mau[iMau]) return;
+  const tin = { loai: "trang-thai", slug: mau[iMau].slug, man: document.body.dataset.man, anhId, loc, tit: chuDe ? titHienTai : "" };
+  try { localStorage.setItem("bao-xua-trang-thai", JSON.stringify(tin)); } catch (loi) { /* không lưu được thì thôi */ }
+  if (kenh) kenh.postMessage(tin);
+}
+if (kenh) kenh.onmessage = (e) => { if (e.data && e.data.loai === "hoi") baoHolobox(); };
+
+function doiMan(man, buoc = "") {
+  document.body.dataset.man = man;
+  document.body.dataset.buoc = buoc;
+  clearTimeout(henVe);
+  clearInterval(henVe);
+  const moi = $(`man-${man}`);
+  moi.classList.remove("vao");
+  void moi.offsetWidth;
+  moi.classList.add("vao");
+  if (man === "khung") batHinhSong(); else tatHinhSong();
+  baoHolobox();
+}
+
+function baoTin(chu, loi = false) {
+  const o = $("bao-tin");
+  o.textContent = chu;
+  o.classList.toggle("loi", loi);
+  o.classList.add("hien");
+  clearTimeout(henTin);
+  henTin = setTimeout(() => o.classList.remove("hien"), loi ? 6000 : 3500);
+}
+
+async function goi(duongDan, tuyChon) {
+  const tra = await fetch(duongDan, tuyChon);
+  if (!tra.ok) throw Object.assign(new Error(`${duongDan} trả về ${tra.status}`), { ma: tra.status });
+  return tra;
+}
+const maLoc = () => `${BO_LOC}${mau[iMau].slug}${loc ? "--" + loc : ""}`;
+
+// ---------- hình trực tiếp ----------
+function batHinhSong() {
+  const hinh = $("hinh-song");
+  if (!hinh.getAttribute("src")) hinh.src = `${HINH_SONG}?t=${Date.now()}`;
+}
+function tatHinhSong() {
+  $("hinh-song").removeAttribute("src");
+}
+$("hinh-song").addEventListener("error", () => {
+  tatHinhSong();                         // camera đang khởi động lại hoặc app vừa bật: thử nối lại
+  setTimeout(() => { if (document.body.dataset.man === "khung") batHinhSong(); }, 2000);
+});
+
+// ---------- màn 1: đổi khung báo ----------
+function datKhung(i) {
+  const m = mau[i];
+  const to = $("to-song");
+  to.style.setProperty("--ox", `${m.o_anh.pos_x / TRANG_RONG * 100}%`);
+  to.style.setProperty("--oy", `${m.o_anh.pos_y / TRANG_CAO * 100}%`);
+  to.style.setProperty("--or", `${m.o_anh.width / TRANG_RONG * 100}%`);
+  to.style.setProperty("--oc", `${m.o_anh.height / TRANG_CAO * 100}%`);
+  $("lop-bao").src = LOP_NHO(m.slug);
+  $("ten-to").textContent = $("soan-ten-to").textContent = m.ten;
+  $("thu-tu").textContent = `Tờ ${i + 1} trên ${mau.length}`;
+}
+
+// lật trang: tờ cũ xoay khuất đi, tờ mới xoay vào từ phía bên kia
+async function doiTo(buoc, to = $("to-song"), saoKhiKhuat = null) {
+  if (!mau.length || dangLat || dangChup) return;
+  dangLat = true;
+  const ra = buoc > 0 ? -1 : 1;
+  const khuat = (dau) => ({ transform: `rotateY(${dau * 84}deg) translateX(${dau * 10}%) scale(.94)`, filter: "brightness(.45)" });
+  try {
+    await to.animate([{ transform: "none", filter: "none" }, khuat(ra)], { duration: 170, easing: "ease-in", fill: "forwards" }).finished;
+    iMau = (iMau + buoc + mau.length) % mau.length;
+    datKhung(iMau);
+    if (saoKhiKhuat) await saoKhiKhuat();
+    baoHolobox();
+    await to.animate([khuat(-ra), { transform: "none", filter: "none" }], { duration: 300, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }).finished;
+  } finally {
+    to.getAnimations().forEach((a) => a.cancel());
+    dangLat = false;
+  }
+}
+
+// ---------- màn 1: chụp ----------
+function veManKhung() {
+  dangChup = false;
+  clearInterval(henDem);
+  clearTimeout(henCanhGac);
+  clearTimeout(henAi);
+  $("dem").replaceChildren();
+  $("nut-chup").disabled = false;
+  anhId = null;
+  loc = chuDe = ten = titHienTai = "";
+  guiKhach();                            // xóa tên khách trước ở phía máy in
+  doiMan("khung", "san-sang");
+}
+
+async function chup() {
+  if (dangChup || dangLat || !mau.length) return;
+  dangChup = true;
+  anhId = null;
+  $("nut-chup").disabled = true;
+  try {
+    await goi(`/api/actions/${HANH_DONG_CHUP}`);
+  } catch (loi) {
+    veManKhung();
+    baoTin(loi.ma === 400
+      ? "Máy đang chụp dở một tấm khác, đợi vài giây rồi bấm chụp lại"
+      : "Chưa chụp được, kiểm tra camera rồi bấm chụp lại", true);
+    return;
+  }
+  henCanhGac = setTimeout(() => {         // mất kết nối giữa chừng thì không để khách kẹt ở màn đếm
+    if (!dangChup) return;
+    veManKhung();
+    baoTin("Máy không phản hồi, bấm chụp lại", true);
+  }, 40000);
+}
+
+function demNguoc(giay) {
+  const o = $("dem");
+  const het = performance.now() + giay * 1000;
+  let dangHien = null;
+  clearInterval(henDem);
+  const nhip = () => {
+    const con = Math.ceil((het - performance.now()) / 1000);
+    if (con === dangHien) return;
+    dangHien = con;
+    const so = document.createElement("span");
+    if (con <= 0) so.className = "loi";
+    so.textContent = con <= 0 ? "Cười lên nào" : String(con);
+    o.replaceChildren(so);
+    if (con <= 0) clearInterval(henDem);
+  };
+  nhip();
+  henDem = setInterval(nhip, 80);
+}
+
+function nhanTrangThaiMay(d) {
+  if (!dangChup) return;                       // lượt chụp do nơi khác bấm
+  if (!d.target) {                             // lượt chụp hỏng giữa chừng, máy báo đã rảnh
+    veManKhung();
+    baoTin("Tấm vừa rồi chưa chụp được, bấm chụp lại", true);
+    return;
+  }
+  if (d.jobmodel && d.jobmodel.present_mediaitem_id) anhId = d.jobmodel.present_mediaitem_id;
+  if (d.target === "finished") {               // ảnh đã vào thư viện
+    clearTimeout(henCanhGac);
+    if (anhId) moToaSoan(true);
+    else { veManKhung(); baoTin("Tấm vừa rồi chưa chụp được, bấm chụp lại", true); }
+    return;
+  }
+  if (d.target === "counting") {
+    document.body.dataset.buoc = "dem";
+    demNguoc(d.jobmodel.duration);
+  } else if (d.target === "capture") {
+    clearInterval(henDem);
+    $("dem").replaceChildren();
+    const chop = $("chop");
+    chop.classList.remove("sang");
+    void chop.offsetWidth;
+    chop.classList.add("sang");
+  }
+}
+
+// ---------- màn 2: tòa soạn ----------
+function xemTruoc() {
+  if (!anhId) return;
+  const luot = ++luotXem;
+  const hien = document.querySelector("#to-soan .trang-day.hien");
+  const an = hien.id === "trang-a" ? $("trang-b") : $("trang-a");
+  an.onload = () => {
+    if (luot !== luotXem) return;
+    an.classList.add("hien");
+    hien.classList.remove("hien");
+  };
+  an.src = `/api/filter/${anhId}?filter=${maLoc()}&v=${luot}-${Date.now()}`;
+}
+
+// gửi tên và kiểu tít sang máy in; nhận lại dòng tít sẽ in trên từng tờ
+async function guiKhach() {
+  try {
+    const tra = await fetch(CONG_KHACH, { method: "POST", body: JSON.stringify({ ten, chu_de: chuDe }) });
+    return tra.ok ? await tra.json() : null;
+  } catch (loi) {
+    return null;                             // cổng nhận tên chưa mở: báo vẫn ra, chỉ thiếu dòng tít riêng
+  }
+}
+
+// phóng viên AI (giả lập): ngừng một nhịp như đang nghĩ, rồi gõ từng chữ của dòng tít
+function vietTit() {
+  clearTimeout(henAi);
+  const dong = $("dong-ai"), o = $("ai-tit");
+  titHienTai = "";
+  if (!chuDe) {
+    dong.hidden = true;
+    guiKhach().then(xemTruoc);
+    baoHolobox();
+    return;
+  }
+  dong.hidden = false;
+  dong.classList.add("dang-viet");
+  $("ai-nhan").textContent = "Phóng viên AI đang viết";
+  o.textContent = "";
+  const slugLucGoi = mau[iMau].slug;
+  const cho = guiKhach();
+  henAi = setTimeout(async () => {
+    const kq = await cho;
+    if (slugLucGoi !== mau[iMau].slug) return;
+    const tit = kq && kq.tit && kq.tit[slugLucGoi];
+    if (!tit) {
+      dong.classList.remove("dang-viet");
+      $("ai-nhan").textContent = "Phóng viên AI";
+      o.textContent = "Chưa viết được tít, báo vẫn ra bình thường";
+      xemTruoc();
+      return;
+    }
+    let i = 0;
+    const go = () => {
+      o.textContent = tit.slice(0, ++i);
+      if (i < tit.length) henAi = setTimeout(go, 34);
+      else {
+        dong.classList.remove("dang-viet");
+        $("ai-nhan").textContent = "Phóng viên AI đã viết";
+        titHienTai = tit;
+        xemTruoc();
+        baoHolobox();
+      }
+    };
+    go();
+  }, 900);
+}
+
+function veTheChon(o, cacLuaChon, dangChon, khiChon) {
+  o.replaceChildren(...cacLuaChon.map(([ma, nhan]) => {
+    const the = document.createElement("button");
+    the.type = "button";
+    the.className = "the-chon";
+    the.textContent = nhan;
+    the.setAttribute("aria-pressed", String(ma === dangChon));
+    the.addEventListener("click", () => khiChon(ma));
+    return the;
+  }));
+}
+function veLuaChon() {
+  veTheChon($("chon-chu-de"), KIEU_TIT, chuDe, (ma) => { chuDe = ma; veLuaChon(); vietTit(); });
+  veTheChon($("chon-loc"), NUOC_ANH, loc, (ma) => { loc = ma; veLuaChon(); xemTruoc(); baoHolobox(); });
+  const o = $("o-ten");
+  o.textContent = ten;
+  o.classList.toggle("trong", !ten);
+}
+
+function veBanPhim() {
+  const hang = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
+  const phim = (nhan, khiBam, dai = false) => {
+    const p = document.createElement("button");
+    p.type = "button";
+    p.className = "phim" + (dai ? " phim-dai" : "");
+    p.textContent = nhan;
+    p.addEventListener("click", khiBam);
+    return p;
+  };
+  const go = (chu) => () => { if (ten.length < TEN_DAI_NHAT) { ten += chu; veLuaChon(); } };
+  const cacHang = hang.map((h) => {
+    const d = document.createElement("div");
+    d.className = "hang-phim";
+    d.append(...[...h].map((c) => phim(c, go(c))));
+    return d;
+  });
+  const cuoi = document.createElement("div");
+  cuoi.className = "hang-phim";
+  cuoi.append(
+    phim("Dấu cách", () => { if (ten && !ten.endsWith(" ") && ten.length < TEN_DAI_NHAT) { ten += " "; veLuaChon(); } }, true),
+    phim("Xóa", () => { ten = ten.slice(0, -1); veLuaChon(); }, true),
+    phim("Xong", dongBanPhim, true),
+  );
+  $("ban-phim").replaceChildren(...cacHang, cuoi);
+}
+function moBanPhim() {
+  $("ban-phim").classList.add("mo");
+  $("o-ten").classList.add("dang-go");
+}
+function dongBanPhim() {
+  if (!$("ban-phim").classList.contains("mo")) return;
+  $("ban-phim").classList.remove("mo");
+  $("o-ten").classList.remove("dang-go");
+  ten = ten.trim();
+  veLuaChon();
+  if (chuDe) vietTit();                       // tên đổi thì phóng viên viết lại tít
+}
+
+async function moToaSoan(moiChup) {
+  dangChup = false;
+  $("nut-chup").disabled = false;
+  if (moiChup) {
+    loc = chuDe = ten = titHienTai = "";
+    await guiKhach();
+    // chốt ngay tờ báo khách đang chọn: khách bỏ đi giữa chừng thì thư viện vẫn có trang báo
+    goi(`/api/filter/${anhId}?filter=${maLoc()}`, { method: "PATCH" }).catch(() => {});
+    $("trang-a").removeAttribute("src");
+    $("trang-b").removeAttribute("src");
+  }
+  $("dong-ai").hidden = !chuDe;
+  dongBanPhim();
+  veLuaChon();
+  doiMan("toa-soan");
+  xemTruoc();
+  if (moiChup) {
+    const to = $("to-soan");
+    to.classList.remove("trang-phim");
+    void to.offsetWidth;
+    to.classList.add("trang-phim");
+  }
+  henKhongAiCham();
+}
+
+function henKhongAiCham() {
+  clearTimeout(henVe);
+  if (document.body.dataset.man !== "toa-soan") return;
+  henVe = setTimeout(veManKhung, CHO_SOAN_GIAY * 1000);
+}
+
+function chupLai() {
+  const bo = anhId;
+  veManKhung();
+  if (bo) fetch(`/api/mediacollection/${bo}`, { method: "DELETE" }).catch(() => {});   // tấm khách bỏ thì gỡ khỏi thư viện
+}
+
+async function raBao() {
+  if (!anhId || document.body.dataset.buoc === "in") return;
+  dongBanPhim();
+  clearTimeout(henAi);
+  document.body.dataset.buoc = "in";
+  clearTimeout(henVe);
+  try {
+    await guiKhach();
+    await goi(`/api/filter/${anhId}?filter=${maLoc()}`, { method: "PATCH" });
+  } catch (loi) {
+    document.body.dataset.buoc = "";
+    henKhongAiCham();
+    baoTin("Chưa dựng được trang báo này, bấm Ra báo lại hoặc thử tờ khác", true);
+    return;
+  }
+  moManXong();
+}
+
+// ---------- màn 3: số báo đã xong ----------
+function moManXong() {
+  $("to-xong").src = `/media/full/${anhId}?v=${Date.now()}`;
+  $("nut-in").hidden = !hanhDongIn;
+  $("nut-in").disabled = false;
+  $("ma-qr").classList.remove("co");
+  doiMan("xong");
+  const to = $("to-xong-khung");
+  to.classList.remove("ra-lo");
+  void to.offsetWidth;
+  to.classList.add("ra-lo");
+
+  let con = CHO_XONG_GIAY;
+  $("tu-ve").textContent = con;
+  henVe = setInterval(() => {
+    con -= 1;
+    $("tu-ve").textContent = Math.max(0, con);
+    if (con <= 0) veManKhung();
+  }, 1000);
+  veMaQr(anhId);
+}
+
+async function veMaQr(id) {
+  try {
+    const duongDan = await (await goi(`/api/share/download/${id}`)).json();
+    if (id !== anhId || !Array.isArray(duongDan) || !duongDan.length || typeof qrcode !== "function") return;
+    const ma = qrcode(0, "M");
+    ma.addData(duongDan[0]);
+    ma.make();
+    const n = ma.getModuleCount();
+    let net = "";
+    for (let h = 0; h < n; h++) for (let c = 0; c < n; c++) if (ma.isDark(h, c)) net += `M${c} ${h}h1v1h-1z`;
+    $("hinh-qr").innerHTML = `<svg viewBox="-1 -1 ${n + 2} ${n + 2}" role="img" aria-label="Mã QR tải trang báo"><path d="${net}" fill="#0b120f"/></svg>`;
+    $("ma-qr").classList.add("co");
+  } catch (loi) { /* không có đường dẫn chia sẻ thì không hiện mã */ }
+}
+
+async function inBao() {
+  if (!hanhDongIn || !anhId) return;
+  const nut = $("nut-in");
+  nut.disabled = true;
+  try {
+    await goi(`/api/share/actions/${anhId}/${hanhDongIn}`, { method: "POST" });
+    baoTin("Đã gửi lệnh in báo, lấy báo ở máy in");
+  } catch (loi) {
+    baoTin("Chưa in được, nhờ nhân viên kiểm tra máy in rồi bấm In báo lại", true);
+  }
+  setTimeout(() => { nut.disabled = false; }, 4000);
+}
+
+// ---------- nối dây ----------
+$("nut-chup").addEventListener("click", chup);
+$("nut-truoc").addEventListener("click", () => doiTo(-1));
+$("nut-sau").addEventListener("click", () => doiTo(1));
+const doiToSoan = (buoc) => doiTo(buoc, $("to-soan"), async () => { chuDe ? vietTit() : xemTruoc(); });
+$("soan-truoc").addEventListener("click", () => doiToSoan(-1));
+$("soan-sau").addEventListener("click", () => doiToSoan(1));
+$("o-ten").addEventListener("click", () => ($("ban-phim").classList.contains("mo") ? dongBanPhim() : moBanPhim()));
+$("nut-chup-lai").addEventListener("click", chupLai);
+$("nut-ra-bao").addEventListener("click", raBao);
+$("nut-in").addEventListener("click", inBao);
+$("nut-sua").addEventListener("click", () => moToaSoan(false));
+$("nut-moi").addEventListener("click", veManKhung);
+
+// vuốt ngang trên tờ báo để đổi tờ
+for (const [id, doi] of [["to-song", doiTo], ["to-soan", doiToSoan]]) {
+  let xBatDau = null;
+  $(id).addEventListener("pointerdown", (e) => { xBatDau = e.clientX; });
+  $(id).addEventListener("pointerup", (e) => {
+    if (xBatDau !== null && Math.abs(e.clientX - xBatDau) > 48) doi(e.clientX < xBatDau ? 1 : -1);
+    xBatDau = null;
+  });
+}
+
+for (const loai of ["pointerdown", "keydown", "wheel", "touchmove"]) {
+  addEventListener(loai, henKhongAiCham, { passive: true });
+}
+
+addEventListener("keydown", (e) => {
+  const man = document.body.dataset.man;
+  if (man === "khung") {
+    if ((e.key === " " || e.key === "Enter") && e.target === document.body) { e.preventDefault(); chup(); }
+    if (e.key === "ArrowLeft") doiTo(-1);
+    if (e.key === "ArrowRight") doiTo(1);
+  } else if (man === "toa-soan" && $("ban-phim").classList.contains("mo")) {
+    // bàn phím thật cũng gõ được tên
+    if (/^[a-zA-Z0-9]$/.test(e.key) && ten.length < TEN_DAI_NHAT) { ten += e.key.toUpperCase(); veLuaChon(); }
+    else if (e.key === " " && ten && !ten.endsWith(" ")) { e.preventDefault(); ten += " "; veLuaChon(); }
+    else if (e.key === "Backspace") { ten = ten.slice(0, -1); veLuaChon(); }
+    else if (e.key === "Enter") dongBanPhim();
+  }
+});
+
+// Nhân viên: chạm biển tên 5 lần liền để vào trang quản trị.
+let soLanCham = 0, lanChamCuoi = 0;
+$("ten-bao").addEventListener("pointerdown", () => {
+  const luc = performance.now();
+  soLanCham = luc - lanChamCuoi < 600 ? soLanCham + 1 : 1;
+  lanChamCuoi = luc;
+  if (soLanCham >= 5) location.href = TRANG_QUAN_TRI;
+});
+
+addEventListener("contextmenu", (e) => e.preventDefault());
+
+async function khoiDong() {
+  veBanPhim();
+  const nguon = new EventSource("/api/sse");
+  nguon.addEventListener("ProcessStateinfo", (e) => {
+    try { nhanTrangThaiMay(JSON.parse(e.data)); } catch (loi) { console.error(loi); }
+  });
+
+  try {
+    mau = (await (await goi(DANH_SACH_MAU, { cache: "no-store" })).json()).map((m) => ({ slug: m.slug, ten: m.ten, o_anh: m.o_anh }));
+    datKhung(iMau);
+  } catch (loi) {
+    baoTin("Không đọc được danh sách mẫu báo, nhờ nhân viên kiểm tra", true);
+  }
+  guiKhach();
+  doiMan("khung", "san-sang");
+
+  try {
+    const cauHinh = await (await goi("/api/config")).json();
+    const chiaSe = cauHinh.share || {};
+    const in1 = chiaSe.sharing_enabled && (chiaSe.actions || []).find((a) => a.processing && !a.processing.ask_user_for_parameter_input);
+    hanhDongIn = in1 ? in1.id : null;
+    const chup1 = ((cauHinh.actions || {}).image || []).find((a) => a.id === HANH_DONG_CHUP);
+    if (chup1) $("so-giay").textContent = Math.round(chup1.jobcontrol.countdown_capture);
+    else baoTin(`Chưa có hành động chụp "${HANH_DONG_CHUP}" trong cấu hình, nhờ nhân viên kiểm tra`, true);
+  } catch (loi) { /* không đọc được cấu hình: vẫn chụp được, chỉ ẩn nút in */ }
+}
+khoiDong();
+</script>
+</body>
+</html>

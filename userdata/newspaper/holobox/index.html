@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holobox · Nhật Báo Kỷ Niệm</title>
+<style>
+@font-face {
+  font-family: "Alfa Slab One";
+  src: url("../fonts/AlfaSlabOne-Regular.ttf") format("truetype");
+  font-display: block;
+}
+@font-face {
+  font-family: "Oswald";
+  src: url("../fonts/Oswald-Variable.ttf") format("truetype");
+  font-weight: 200 700;
+  font-display: block;
+}
+body[data-nen="trang"] { --nen: #fff; --chu: #0a0908; }
+body[data-nen="den"] { --nen: #000; --chu: #f7eed8; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #17150f;     /* phần màn hình nằm ngoài thùng */
+  color: var(--chu);
+  font-family: "Oswald", "Arial Narrow", sans-serif;
+  cursor: none;
+}
+/* Holobox là thùng đứng: mọi thứ nằm trong khung 9:16 này. Trên màn hình ngang (laptop) hai bên để trống;
+   trên Holobox khung chiếm trọn màn hình. Mọi cỡ bên trong tính theo --cao (chiều cao thùng), không theo cửa sổ. */
+.hop {
+  --cao: min(100vh, 100vw * 16 / 9);
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  height: var(--cao);
+  aspect-ratio: 9 / 16;
+  translate: -50% -50%;
+  overflow: hidden;
+  background: var(--nen);
+}
+#san { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* ---------- mặt kính: khung báo khách đang chọn ở màn hình chính ---------- */
+/* Khung là đúng mẫu báo sẽ in (ảnh nền trong ở ô ảnh). Qua ô ảnh nhìn thấy lòng hộp 3D vẽ trên canvas phía sau. */
+.mat-kinh { position: absolute; inset: 0; pointer-events: none; }   /* trang báo bản đứng phủ kín thùng */
+.mat-kinh img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.khung-bao { transition: opacity .22s ease-out; }
+.khung-bao.an { opacity: 0; }
+
+/* ảnh khách vừa chụp nằm trong ô ảnh của trang báo, dưới lớp giấy; --ox... do script đặt theo mẫu */
+.o-chot {
+  position: absolute;
+  left: var(--ox);
+  top: var(--oy);
+  width: var(--or);
+  height: var(--oc);
+  container-type: size;
+  overflow: hidden;
+  visibility: hidden;
+}
+.o-chot.hien { visibility: visible; animation: trang-phim 1.2s ease-out both; }
+@keyframes trang-phim {
+  from { filter: brightness(2.6) contrast(.4) blur(8px); }
+  to { filter: none; }
+}
+.o-chot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* nước ảnh khách chọn ở màn hình chính, gần giống bộ lọc in trên báo */
+.o-chot[data-loc=""] img { filter: sepia(.3) contrast(1.1) brightness(1.1) grayscale(1); }
+.o-chot[data-loc="nau"] img { filter: grayscale(1) sepia(.7) contrast(1.05) brightness(1.05); }
+.o-chot[data-loc="mau"] img { filter: sepia(.28) saturate(1.25) contrast(1.08); }
+.o-chot[data-loc="dam"] img { filter: grayscale(1) contrast(1.5); }
+.bang-tit {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 13cqh;
+  display: none;
+  place-items: center;
+  border-top: .5cqh solid #eee2c4;
+  background: rgba(14, 11, 9, .92);
+  color: #f4ead0;
+  font-family: "Alfa Slab One", serif;
+  /* --so-chu: số ký tự của dòng tít, để chữ tự co cho vừa một dòng */
+  font-size: min(7cqh, 150cqw / var(--so-chu, 20));
+  white-space: nowrap;
+}
+.bang-tit.co { display: grid; }
+
+/* đèn chớp lúc chụp: đảo màu nền trong chớp mắt */
+.chop { position: absolute; inset: 0; background: var(--chu); opacity: 0; pointer-events: none; }
+.chop.sang { animation: chop .6s ease-out; }
+@keyframes chop { from { opacity: 1; } to { opacity: 0; } }
+
+/* gợi ý phím cho nhân viên, tự tắt */
+.goi-y {
+  position: fixed;
+  left: 50%;
+  bottom: 4vmin;
+  translate: -50% 0;
+  padding: 12px 20px;
+  border: 1px solid var(--chu);
+  border-radius: 8px;
+  background: var(--nen);
+  font-size: 18px;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity .3s ease-out;
+  pointer-events: none;
+}
+.goi-y.hien { opacity: 1; }
+.goi-y kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 6px;
+  border: 1px solid var(--chu);
+  border-radius: 4px;
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+}
+</style>
+</head>
+<body data-nen="trang">
+
+<div class="hop" id="hop">
+  <canvas id="san"></canvas>
+  <div class="o-chot" id="o-chot" data-loc="">
+    <img id="anh-chot" alt="Ảnh khách vừa chụp">
+    <div class="bang-tit" id="bang-tit"></div>
+  </div>
+  <div class="mat-kinh" id="mat-kinh">
+    <img class="khung-bao an" id="khung-bao" alt="">
+  </div>
+  <div class="chop" id="chop"></div>
+</div>
+<div class="goi-y" id="goi-y"><kbd>N</kbd> đổi nền trắng/đen &nbsp; <kbd>G</kbd> lật gương &nbsp; <kbd>M</kbd> người màu/đen trắng &nbsp; <kbd>F</kbd> toàn màn hình</div>
+
+<script type="module">
+/*
+  Cảnh 3D cho hộp hologram (màn LCD trong suốt, màu nền là màu "trong suốt").
+
+  Nguyên tắc dựng, theo hướng dẫn nội dung của các hãng làm hộp hologram:
+  - mọi thứ nằm TRONG lòng hộp: có sàn, có vách sau, không gì chạm mép màn hình;
+  - chủ thể đứng giữa, vật thể xoay 360 độ quanh trục đứng;
+  - bóng mềm đổ xuống sàn hộp, vách sau chỉ có bóng rất nhòe, vách bên không có bóng;
+  - không dùng nền rối, không chiếu video kín màn hình.
+  Phối cảnh của máy quay ảo khớp với một cái hộp thật: sàn ở mép dưới, vách sau lùi vào trong.
+
+  Bố cục: mặt kính LUÔN hiện khung báo mà khách đang chọn ở màn hình chính (đúng mẫu sẽ in, ô ảnh để trong).
+  Nhìn qua ô ảnh là lòng hộp 3D dán kín báo cũ, nơi người đứng. Lòng hộp là nhóm `the`: bên trong nhóm, hộp luôn
+  cao 2, sâu 1.4, sàn ở y = 0; nhóm được thu nhỏ và đặt khớp vào ô ảnh của mẫu.
+  Các mẫu là bản đứng 9:16 (tao_trang_bao.py --holobox): trang báo phủ kín thùng, ô ảnh cao.
+  Màn hình chính báo tờ đang chọn qua BroadcastChannel "bao-xua" (hai cửa sổ phải cùng một trình duyệt).
+  Khách chụp xong thì ảnh của họ đứng yên trong ô ảnh, kèm nước ảnh và dòng tít đang chọn, cho tới khi màn hình
+  chính quay về màn chụp.
+*/
+import * as THREE from "./three/three.module.js";
+import { FilesetResolver, ImageSegmenter } from "./mediapipe/vision_bundle.mjs";
+
+// ---------- cấu hình ----------
+const DANH_SACH_MAU = "../mau/danh-sach-hop.json";   // 10 mẫu báo bản đứng 9:16, do tao_trang_bao.py --holobox vẽ
+const GIAY_HIEN_BAO = 25;          // không nghe được màn hình chính thì ảnh vừa chụp nằm trong khung báo bấy lâu
+const NGUOI_TOI_THIEU = 0.035;     // phần khung hình phải là người thì mới coi là có người
+const KHUNG_DE_HIEN = 5;
+const KHUNG_DE_AN = 25;
+const CAO_NGUOI = 0.84;            // người cao bằng bao nhiêu phần chiều cao lòng hộp
+
+// kích thước lòng hộp, tính bằng "đơn vị cảnh": hộp cao 2
+const CAO_HOP = 2;
+const SAU_HOP = -1.4;              // vách sau
+const MAT_NHIN = 3.6;              // người xem đứng cách mặt kính bấy nhiêu
+const Z_GIUA = -0.72;              // chủ thể đứng ở độ sâu này
+
+const $ = (id) => document.getElementById(id);
+const thamSo = new URLSearchParams(location.search);
+const luu = (khoa, macDinh) => thamSo.get(khoa) ?? localStorage.getItem(`holobox-${khoa}`) ?? macDinh;
+let nen = luu("nen", "trang") === "den" ? "den" : "trang";
+let guong = luu("guong", "0") === "1";
+let nguoiMau = luu("mau", "1") === "1";            // người hiện màu thật hay đen trắng như ảnh báo
+document.body.dataset.nen = nen;
+
+// ---------- sân khấu ----------
+const mayVe = new THREE.WebGLRenderer({ canvas: $("san"), antialias: true });
+mayVe.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+const canh3d = new THREE.Scene();
+const the = new THREE.Group();                     // lòng hộp
+canh3d.add(the);
+const mayQuay = new THREE.PerspectiveCamera(2 * THREE.MathUtils.radToDeg(Math.atan(CAO_HOP / 2 / MAT_NHIN)), 1, 0.1, 30);
+mayQuay.position.set(0, CAO_HOP / 2, MAT_NHIN);
+mayQuay.lookAt(0, CAO_HOP / 2, 0);
+
+canh3d.add(new THREE.HemisphereLight(0xffffff, 0xcfc8b8, 2.7));
+const denChinh = new THREE.DirectionalLight(0xffffff, 2.0);   // đèn chiếu từ trước, trên, lệch trái
+denChinh.position.set(-1.4, 3.2, 2.6);
+canh3d.add(denChinh);
+
+let rongHop = 1.125;               // bề ngang lòng hộp (tính trong nhóm `the`)
+const oAnh = { x: 0, y: 0, s: 1, rong: 1.125 };   // ô ảnh của trang báo: tâm đáy, tỉ lệ thu nhỏ, bề ngang lòng hộp
+function chinhCo() {
+  const thung = $("hop").getBoundingClientRect();
+  mayVe.setSize(thung.width, thung.height, false);
+  mayQuay.aspect = thung.width / thung.height;
+  mayQuay.updateProjectionMatrix();
+  // đổi ô ảnh của mẫu đang chọn từ điểm ảnh sang đơn vị cảnh ở mặt kính (z = 0)
+  const trang = $("mat-kinh").getBoundingClientRect();
+  const m = mau.find((x) => x.slug === slugDangChon);
+  const a = m ? m.o_anh : { pos_x: 70, pos_y: 656, width: 1514, height: 1453 };
+  const R = (m && m.rong) || 1654, C = (m && m.cao) || 2940;
+  const o = {
+    left: trang.left + trang.width * a.pos_x / R,
+    top: trang.top + trang.height * a.pos_y / C,
+    width: trang.width * a.width / R,
+  };
+  o.right = o.left + o.width;
+  o.bottom = o.top + trang.height * a.height / C;
+  const oChot = $("o-chot").style;                 // ô chứa ảnh vừa chụp nằm đúng trên ô ảnh
+  oChot.setProperty("--ox", `${a.pos_x / R * 100}%`);
+  oChot.setProperty("--oy", `${a.pos_y / C * 100}%`);
+  oChot.setProperty("--or", `${a.width / R * 100}%`);
+  oChot.setProperty("--oc", `${a.height / C * 100}%`);
+  const u = CAO_HOP / thung.height;
+  const tren = (thung.bottom - o.top) * u, duoi = (thung.bottom - o.bottom) * u;
+  oAnh.s = Math.max(.05, (tren - duoi) / CAO_HOP);
+  oAnh.x = ((o.left + o.right) / 2 - (thung.left + thung.width / 2)) * u;
+  oAnh.y = duoi;
+  oAnh.rong = (o.width * u) / oAnh.s;
+}
+addEventListener("resize", chinhCo);
+
+function datNen() {
+  const mau = new THREE.Color(nen === "trang" ? 0xffffff : 0x000000);
+  canh3d.background = mau;
+  canh3d.fog = new THREE.Fog(mau, 4.3, 9.5);   // vật càng lùi sâu càng nhạt về màu trong suốt
+  document.body.dataset.nen = nen;
+}
+
+// ---------- vách, sàn, trần của lòng hộp: dán kín báo cũ ----------
+// Mỗi mặt là một tấm ảnh ghép từ các trang báo, đã tô sẵn sáng tối: sát mặt kính thì sáng, lùi vào trong thì sẫm,
+// các góc tối hơn. Dòng chữ trên báo chạy hút về phía sau cũng là thứ cho mắt thấy hộp có chiều sâu.
+const cacVach = [];
+let vachSau, sanHop, tranHop, vachTrai, vachPhai;
+function taiAnh(duongDan) {
+  return new Promise((xong) => {
+    const anh = new Image();
+    anh.onload = () => xong(anh);
+    anh.onerror = () => xong(null);
+    anh.src = duongDan;
+  });
+}
+// toi: hàm (x, y trong 0..1, gốc ở góc trên trái của ảnh) trả về độ tối 0..1 tại điểm đó
+function hinhDanBao(cacAnh, rong, cao, cot, hang, lech, toi) {
+  const c = document.createElement("canvas");
+  c.width = rong; c.height = cao;
+  const v = c.getContext("2d");
+  v.fillStyle = "#b9a878";
+  v.fillRect(0, 0, rong, cao);
+  const or = rong / cot, oc = cao / hang;
+  let k = lech;
+  for (let h = 0; h < hang; h++) {
+    for (let cc = 0; cc < cot; cc++, k++) {
+      const anh = cacAnh[(k * 7 + lech) % cacAnh.length];
+      if (!anh) continue;
+      // tờ nào cũng phủ kín ô của nó, dán hơi lệch và chờm lên tờ bên cạnh
+      const tl = Math.max(or / anh.width, oc / anh.height) * 1.08;
+      v.save();
+      v.translate((cc + .5) * or, (h + .5) * oc);
+      v.rotate(Math.sin(k * 12.9898) * .035);
+      v.shadowColor = "rgba(0,0,0,.45)";
+      v.shadowBlur = 10;
+      v.drawImage(anh, -anh.width * tl / 2, -anh.height * tl / 2, anh.width * tl, anh.height * tl);
+      v.restore();
+    }
+  }
+  // tô sáng tối
+  // tô trên một ảnh nhỏ rồi phóng lên cho các bậc sáng tối hòa vào nhau
+  const BUOC = 64;
+  const nho = document.createElement("canvas");
+  nho.width = nho.height = BUOC;
+  const vNho = nho.getContext("2d");
+  const diem = vNho.createImageData(BUOC, BUOC);
+  for (let y = 0, i = 0; y < BUOC; y++) {
+    for (let x = 0; x < BUOC; x++, i += 4) {
+      diem.data[i] = 18; diem.data[i + 1] = 12; diem.data[i + 2] = 6;
+      diem.data[i + 3] = Math.max(0, Math.min(1, toi((x + .5) / BUOC, (y + .5) / BUOC))) * 255;
+    }
+  }
+  vNho.putImageData(diem, 0, 0);
+  v.imageSmoothingQuality = "high";
+  v.drawImage(nho, 0, 0, rong, cao);
+  const hinh = new THREE.CanvasTexture(c);
+  hinh.colorSpace = THREE.SRGBColorSpace;
+  hinh.anisotropy = mayVe.capabilities.getMaxAnisotropy();
+  return hinh;
+}
+function taoVach(hinh, g) {
+  const vach = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: hinh, transparent: true, depthWrite: false, fog: false }));
+  vach.renderOrder = 0;
+  the.add(vach);
+  cacVach.push(vach);
+  return vach;
+}
+const SAU = -SAU_HOP;                               // độ sâu lòng hộp
+const goc = (a, b) => Math.pow(Math.max(0, 1 - Math.min(a, 1 - a, b, 1 - b) * 5), 2) * .3;   // tối dần về các góc
+async function dungVach() {
+  const cacAnh = (await Promise.all(mau.map((m) => taiAnh(`mau/${m.slug}-tuong.jpg`)))).filter(Boolean);
+  if (!cacAnh.length) return;
+  // vách sau: xa nhất nên tối nhất
+  vachSau = taoVach(hinhDanBao(cacAnh, 1024, 1024, 3, 2, 0, (x, y) => .40 + goc(x, y)), new THREE.PlaneGeometry(1, CAO_HOP));
+  vachSau.position.set(0, CAO_HOP / 2, SAU_HOP);
+  // sàn: đáy ảnh là mép trước
+  const gNam = new THREE.PlaneGeometry(1, SAU);
+  sanHop = taoVach(hinhDanBao(cacAnh, 1024, 768, 3, 2, 3, (x, y) => .16 + (1 - y) * .32 + goc(x, y) * .5), gNam);
+  sanHop.rotation.x = -Math.PI / 2;
+  sanHop.position.set(0, 0, SAU_HOP / 2);
+  // trần: đỉnh ảnh là mép trước, ít đèn nên tối
+  tranHop = taoVach(hinhDanBao(cacAnh, 1024, 768, 3, 2, 5, (x, y) => .42 + y * .22 + goc(x, y) * .5), gNam);
+  tranHop.rotation.x = Math.PI / 2;
+  tranHop.position.set(0, CAO_HOP, SAU_HOP / 2);
+  // hai vách bên: vách trái có mép trước ở bên trái ảnh, vách phải ở bên phải; đèn rọi từ trái nên vách phải sáng hơn
+  const gBen = new THREE.PlaneGeometry(SAU, CAO_HOP);
+  vachTrai = taoVach(hinhDanBao(cacAnh, 768, 1024, 2, 2, 1, (x, y) => .28 + x * .28 + goc(x, y) * .5), gBen);
+  vachTrai.rotation.y = Math.PI / 2;
+  vachPhai = taoVach(hinhDanBao(cacAnh, 768, 1024, 2, 2, 8, (x, y) => .14 + (1 - x) * .30 + goc(x, y) * .5), gBen);
+  vachPhai.rotation.y = -Math.PI / 2;
+}
+function datVach(doHien) {
+  if (!vachSau) return;
+  vachSau.scale.x = sanHop.scale.x = tranHop.scale.x = rongHop;
+  vachTrai.position.set(-rongHop / 2, CAO_HOP / 2, SAU_HOP / 2);
+  vachPhai.position.set(rongHop / 2, CAO_HOP / 2, SAU_HOP / 2);
+  for (const v of cacVach) v.material.opacity = doHien;
+}
+
+// ---------- bóng đổ: vệt mềm nằm trên sàn hộp ----------
+const cacBong = [];
+function taoHinhBong() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const v = c.getContext("2d");
+  const g = v.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, "rgba(0,0,0,1)");
+  g.addColorStop(.45, "rgba(0,0,0,.55)");
+  g.addColorStop(1, "rgba(0,0,0,0)");
+  v.fillStyle = g;
+  v.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+const hinhBong = taoHinhBong();
+function taoBong(doDam, dung = false) {
+  const vat = new THREE.MeshBasicMaterial({ map: hinhBong, color: 0x000000, transparent: true, depthWrite: false, opacity: doDam, fog: false });
+  const bong = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), vat);
+  if (!dung) bong.rotation.x = -Math.PI / 2;   // nằm trên sàn
+  bong.renderOrder = 1;
+  bong.userData.doDam = doDam;
+  the.add(bong);
+  cacBong.push(bong);
+  return bong;
+}
+
+// ---------- tải ảnh làm vân bề mặt ----------
+const taiHinh = new THREE.TextureLoader();
+function taiTrang(duongDan) {
+  const h = taiHinh.load(duongDan);
+  h.colorSpace = THREE.SRGBColorSpace;
+  h.anisotropy = mayVe.capabilities.getMaxAnisotropy();
+  return h;
+}
+// ---------- chồng báo dưới sàn ----------
+function taoChongBao(hinhTren) {
+  const nhom = new THREE.Group();
+  const R = 0.62, D = 0.44, DAY = 0.015, SO = 12;
+  const g = new THREE.BoxGeometry(R, DAY, D);
+  const canh = new THREE.MeshLambertMaterial({ color: 0xc9bd9c });
+  const mat = new THREE.MeshLambertMaterial({ color: 0xe6dbbd });
+  for (let i = 0; i < SO; i++) {
+    const tren = i === SO - 1 && hinhTren ? new THREE.MeshLambertMaterial({ map: hinhTren }) : mat;
+    const to = new THREE.Mesh(g, [canh, canh, tren, mat, canh, canh]);
+    to.position.y = DAY / 2 + i * DAY;
+    to.rotation.y = Math.sin(i * 12.9898) * 0.16;          // xếp hơi lệch cho giống chồng báo thật
+    to.position.x = Math.sin(i * 78.233) * 0.012;
+    nhom.add(to);
+  }
+  nhom.position.set(0, 0, Z_GIUA);
+  the.add(nhom);
+  return { nhom, cao: SO * DAY, bong: taoBong(.85) };
+}
+
+// ---------- số đếm ngược: khối chữ dày ----------
+function taoSoDem() {
+  const tam = document.createElement("canvas");
+  tam.width = tam.height = 256;
+  const hinh = new THREE.CanvasTexture(tam);
+  const nhom = new THREE.Group();
+  const g = new THREE.PlaneGeometry(.42, .42);
+  const LOP = 9;
+  const cacLop = [];
+  for (let i = 0; i < LOP; i++) {
+    const lop = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: hinh, transparent: true, alphaTest: .5, side: THREE.DoubleSide, fog: false }));
+    lop.position.z = -i * 0.011;
+    nhom.add(lop);
+    cacLop.push(lop);
+  }
+  nhom.visible = false;
+  the.add(nhom);
+  return { nhom, tam, hinh, cacLop, so: null, luc: 0 };
+}
+
+// ---------- người đã tách nền ----------
+const tamNguoi = document.createElement("canvas");
+tamNguoi.width = tamNguoi.height = 1024;
+const veNguoi = tamNguoi.getContext("2d");
+const hinhNguoi = new THREE.CanvasTexture(tamNguoi);
+hinhNguoi.colorSpace = THREE.SRGBColorSpace;
+const gDung = new THREE.PlaneGeometry(1, 1);
+gDung.translate(0, .5, 0);                                   // gốc ở mép dưới: bàn chân
+const nguoi = new THREE.Mesh(gDung, new THREE.MeshBasicMaterial({ map: hinhNguoi, transparent: true, depthWrite: false, opacity: 0, fog: false }));
+nguoi.position.z = Z_GIUA;
+nguoi.renderOrder = 3;
+the.add(nguoi);
+
+// bóng của người: chính dáng người, ngả ra sau trên sàn hộp
+const tamBongNguoi = document.createElement("canvas");
+tamBongNguoi.width = tamBongNguoi.height = 256;
+const veBongNguoi = tamBongNguoi.getContext("2d");
+const hinhBongNguoi = new THREE.CanvasTexture(tamBongNguoi);
+const bongNguoi = new THREE.Mesh(gDung, new THREE.MeshBasicMaterial({ map: hinhBongNguoi, color: 0x000000, transparent: true, depthWrite: false, opacity: 0, fog: false }));
+bongNguoi.rotation.x = -Math.PI / 2;
+bongNguoi.position.set(0, 0.004, Z_GIUA + 0.02);
+bongNguoi.renderOrder = 1;
+bongNguoi.userData.doDam = .72;
+the.add(bongNguoi);
+cacBong.push(bongNguoi);
+// bóng của người in lên vách sau, rất nhòe: khoảng hở giữa người và bóng là thứ cho thấy người đứng cách vách
+const bongNguoiVach = new THREE.Mesh(gDung, new THREE.MeshBasicMaterial({ map: hinhBongNguoi, color: 0x000000, transparent: true, depthWrite: false, opacity: 0, fog: false }));
+bongNguoiVach.position.z = SAU_HOP + 0.012;
+bongNguoiVach.renderOrder = 1;
+bongNguoiVach.userData.doDam = .5;
+the.add(bongNguoiVach);
+cacBong.push(bongNguoiVach);
+const bongChan = taoBong(.8);                               // vệt tối ngay dưới chân
+
+// ---------- dựng cảnh ----------
+let mau = [];
+let chongBao, soDem;
+let slugDangChon = "";
+
+async function dungCanh() {
+  try { mau = await (await fetch(DANH_SACH_MAU, { cache: "no-store" })).json(); } catch (loi) { console.error("không đọc được danh sách mẫu", loi); }
+  await dungVach();
+
+  let hinhTren = null;
+  if (mau.length) {
+    hinhTren = taiTrang(`mau/${mau[0].slug}.jpg`);
+    hinhTren.repeat.set(1, .5);                              // báo gấp đôi: chỉ thấy nửa trên
+    hinhTren.offset.set(0, .5);
+  }
+  chongBao = taoChongBao(hinhTren);
+
+  soDem = taoSoDem();
+  datNen();
+}
+
+// ---------- cảnh: cho | nguoi | bao ----------
+let canh = "cho";               // cho: lòng hộp trống | nguoi: có người đứng trong hộp
+let coNguoi = false;
+let dangBao = false;            // trang báo vừa chốt đang phủ mặt kính
+let henBao = 0;
+let coManChinh = false;         // đã nghe được màn hình chính qua kênh chung
+function datCanh() {
+  canh = coNguoi ? "nguoi" : "cho";
+}
+
+// khung báo trên mặt kính đổi theo tờ khách chọn ở màn hình chính
+function datKhung(slug) {
+  const m = mau.find((x) => x.slug === slug) || mau[0];
+  if (!m || m.slug === slugDangChon) return;
+  slugDangChon = m.slug;
+  const khung = $("khung-bao");
+  khung.classList.add("an");
+  const moi = new Image();
+  moi.onload = () => {
+    khung.src = moi.src;
+    chinhCo();                    // ô ảnh của mẫu mới nằm chỗ khác: dời lòng hộp theo
+    khung.classList.remove("an");
+  };
+  moi.src = `/${m.giay_cu}`;
+}
+
+// Chụp xong: ảnh của khách đứng yên trong ô ảnh của trang báo, thay cho lòng hộp, kèm nước ảnh và dòng tít
+// khách đang chọn ở màn hình chính. Về màn chụp thì cất đi.
+let anhDangHien = "";
+function hienAnhChot(id, loc = "", tit = "") {
+  const o = $("o-chot");
+  o.dataset.loc = loc || "";
+  const bang = $("bang-tit");
+  bang.textContent = tit || "";
+  bang.style.setProperty("--so-chu", Math.max(8, (tit || "").length));
+  bang.classList.toggle("co", Boolean(tit));
+  clearTimeout(henBao);
+  if (!coManChinh) henBao = setTimeout(thoiHienBao, GIAY_HIEN_BAO * 1000);   // không nghe được màn hình chính thì tự cất
+  if (id === anhDangHien) return;
+  anhDangHien = id;
+  const anh = $("anh-chot");
+  anh.onload = () => {
+    if (anhDangHien !== id) return;
+    dangBao = true;
+    o.classList.remove("hien");
+    void o.offsetWidth;
+    o.classList.add("hien");
+  };
+  anh.src = `/api/filter/${id}?filter=original&v=${Date.now()}`;   // bản xem trước của ảnh gốc, chưa ghép báo
+}
+function thoiHienBao() {
+  clearTimeout(henBao);
+  dangBao = false;
+  anhDangHien = "";
+  $("o-chot").classList.remove("hien");
+}
+
+// màn hình chính (cửa sổ khác của cùng trình duyệt) báo tờ đang chọn và màn đang mở
+const kenh = "BroadcastChannel" in window ? new BroadcastChannel("bao-xua") : null;
+if (kenh) {
+  kenh.onmessage = (e) => {
+    const tin = e.data || {};
+    if (tin.loai !== "trang-thai") return;
+    coManChinh = true;
+    clearTimeout(henBao);
+    datKhung(tin.slug);
+    if (tin.man === "khung" || !tin.anhId) thoiHienBao();
+    else hienAnhChot(tin.anhId, tin.loc, tin.tit);
+  };
+}
+
+// ---------- vòng vẽ ----------
+const muot = (ht, dich, k) => ht + (dich - ht) * Math.min(1, k);
+const eRa = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+let doCho = 1, doNguoi = 0;                  // mức hiện của từng cảnh, 0..1
+let lucTruoc = performance.now();
+const nguoiDat = { S: 1.6, y: 0, bong: 0 };  // do phần tách người cập nhật
+
+function datBongSan(bong, x, z, rong, sau, doDam) {
+  bong.position.set(x, 0.003, z);
+  bong.scale.set(rong, sau, 1);
+  bong.material.opacity = doDam;
+}
+
+function ve(luc) {
+  requestAnimationFrame(ve);
+  const dt = Math.min(.1, (luc - lucTruoc) / 1000);
+  lucTruoc = luc;
+  const t = luc / 1000;
+  if (!chongBao) { mayVe.render(canh3d, mayQuay); return; }
+
+  doCho = muot(doCho, canh === "cho" ? 1 : 0, dt * 3);
+  doNguoi = muot(doNguoi, canh === "nguoi" ? 1 : 0, dt * 4);
+  // lòng hộp nằm khớp trong ô nhìn của khung báo
+  the.position.set(oAnh.x, oAnh.y, 0);
+  the.scale.setScalar(oAnh.s);
+  rongHop = oAnh.rong;
+  datVach(1);
+
+  // lúc chờ: một chồng báo nằm yên trên sàn
+  chongBao.nhom.scale.setScalar(Math.max(.0001, eRa(doCho)));
+  datBongSan(chongBao.bong, .03, Z_GIUA - .03, 1.05 * doCho, .8 * doCho, chongBao.bong.userData.doDam * doCho);
+
+  // người: bước vào khung từ vách trái
+  const vaoKhung = (1 - eRa(doNguoi)) * -0.45 * rongHop;
+  nguoi.material.opacity = doNguoi;
+  nguoi.scale.set(guong ? -nguoiDat.S : nguoiDat.S, nguoiDat.S, 1);
+  nguoi.position.set(vaoKhung, nguoiDat.y, Z_GIUA);
+  bongNguoi.position.x = vaoKhung;
+  bongNguoiVach.position.set(vaoKhung + .3, nguoiDat.y - .02, SAU_HOP + 0.012);
+  bongNguoiVach.scale.set(nguoiDat.S * 1.1, nguoiDat.S * 1.1, 1);
+  bongNguoiVach.material.opacity = bongNguoiVach.userData.doDam * doNguoi;
+  bongNguoi.scale.set(nguoiDat.S, nguoiDat.S * .42, 1);
+  bongNguoi.material.opacity = bongNguoi.userData.doDam * doNguoi * nguoiDat.bong;
+  datBongSan(bongChan, vaoKhung, Z_GIUA, nguoiDat.S * .5, .34, bongChan.userData.doDam * doNguoi * nguoiDat.bong);
+
+  // số đếm ngược
+  if (soDem.nhom.visible) {
+    const e = eRa((luc - soDem.luc) / 380);
+    soDem.nhom.position.set(0, 1.74, Z_GIUA + .3);
+    soDem.nhom.scale.setScalar(.25 + .75 * e);
+    soDem.nhom.rotation.y = (1 - e) * -1.2 + Math.sin(t * 2.4) * .22;
+  }
+
+  mayVe.render(canh3d, mayQuay);
+}
+
+// ---------- tách người khỏi nền ----------
+const matNa = document.createElement("canvas");
+const veMatNa = matNa.getContext("2d");
+const cat = document.createElement("canvas");
+const veCat = cat.getContext("2d");
+let duLieuMatNa = null;
+let chiSoNguoi = -1;
+let khungCo = 0, khungVang = 0;
+const hop = { x0: .3, y0: .1, x1: .7, y1: 1, co: false };
+
+async function taoMayTach(may) {
+  const tep = await FilesetResolver.forVisionTasks("./mediapipe/wasm");
+  return ImageSegmenter.createFromOptions(tep, {
+    baseOptions: { modelAssetPath: "./mediapipe/selfie_segmenter.tflite", delegate: may },
+    runningMode: "VIDEO",
+    outputConfidenceMasks: true,
+    outputCategoryMask: false,
+  });
+}
+
+function xuLyKhung(mayTach, khung) {
+  const kq = mayTach.segmentForVideo(khung, performance.now());
+  const cacMatNa = kq.confidenceMasks || [];
+  if (!cacMatNa.length) { kq.close(); return; }
+  if (chiSoNguoi < 0) chiSoNguoi = cacMatNa.length === 1 ? 0 : 1;   // mô hình nhiều lớp thì lớp 0 là nền
+  const m = cacMatNa[chiSoNguoi];
+  const rong = m.width, cao = m.height;
+  const diem = m.getAsFloat32Array();
+
+  if (!duLieuMatNa || duLieuMatNa.width !== rong || duLieuMatNa.height !== cao) {
+    matNa.width = rong; matNa.height = cao;
+    duLieuMatNa = veMatNa.createImageData(rong, cao);
+  }
+  const d = duLieuMatNa.data;
+  let dem = 0, x0 = rong, y0 = cao, x1 = -1, y1 = -1;
+  for (let i = 0, y = 0; y < cao; y++) {
+    for (let x = 0; x < rong; x++, i++) {
+      const p = diem[i];
+      d[i * 4 + 3] = (p <= .3 ? 0 : p >= .7 ? 1 : (p - .3) / .4) * 255;   // viền mềm mà nền không lộ
+      if (p > .5) {
+        dem++;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  kq.close();
+  veMatNa.putImageData(duLieuMatNa, 0, 0);
+
+  const phan = dem / (rong * cao);
+  if (phan >= NGUOI_TOI_THIEU) { khungCo++; khungVang = 0; } else { khungVang++; khungCo = 0; }
+  if (!coNguoi && khungCo >= KHUNG_DE_HIEN) { coNguoi = true; hop.co = false; datCanh(); }
+  if (coNguoi && khungVang >= KHUNG_DE_AN) { coNguoi = false; datCanh(); }
+  if (phan < NGUOI_TOI_THIEU) return;
+
+  const dich = { x0: x0 / rong, y0: y0 / cao, x1: (x1 + 1) / rong, y1: (y1 + 1) / cao };
+  const k = hop.co ? .18 : 1;                                // làm mượt để người không giật
+  for (const c of ["x0", "y0", "x1", "y1"]) hop[c] += (dich[c] - hop[c]) * k;
+  hop.co = true;
+  veKhung(khung);
+}
+
+function veKhung(khung) {
+  const thu = Math.min(1, 1280 / khung.width);
+  const R = Math.round(khung.width * thu), C = Math.round(khung.height * thu);
+  if (cat.width !== R || cat.height !== C) { cat.width = R; cat.height = C; }
+
+  // 1. cắt người theo mặt nạ
+  veCat.globalCompositeOperation = "source-over";
+  veCat.clearRect(0, 0, R, C);
+  veCat.filter = `blur(${Math.max(1, R / 420)}px)`;
+  veCat.drawImage(matNa, 0, 0, R, C);
+  veCat.filter = "none";
+  veCat.globalCompositeOperation = "source-in";
+  veCat.drawImage(khung, 0, 0, R, C);
+  // người đứng lấn mép khung hình thì cho mờ dần, không để lộ đường cắt thẳng
+  veCat.globalCompositeOperation = "destination-in";
+  const moNgang = veCat.createLinearGradient(0, 0, R, 0);
+  moNgang.addColorStop(0, "rgba(0,0,0,0)");
+  moNgang.addColorStop(.05, "#000");
+  moNgang.addColorStop(.95, "#000");
+  moNgang.addColorStop(1, "rgba(0,0,0,0)");
+  veCat.fillStyle = moNgang;
+  veCat.fillRect(0, 0, R, C);
+  const moTren = veCat.createLinearGradient(0, 0, 0, C);
+  moTren.addColorStop(0, "rgba(0,0,0,0)");
+  moTren.addColorStop(.04, "#000");
+  veCat.fillStyle = moTren;
+  veCat.fillRect(0, 0, R, C);
+  veCat.globalCompositeOperation = "source-over";
+
+  // 2. đưa người lên tấm đứng giữa hộp, chân sát mép dưới tấm
+  const le = .04;
+  const nx0 = Math.max(0, hop.x0 - le), ny0 = Math.max(0, hop.y0 - le);
+  const nr = Math.min(1, hop.x1 + le) - nx0, nc = Math.min(1, hop.y1 + le) - ny0;
+  const sr = nr * R, sc = nc * C;
+  const T = tamNguoi.width;
+  const q = Math.min(T / sr, T / sc);
+  const dr = sr * q, dc = sc * q;
+  veNguoi.clearRect(0, 0, T, T);
+  veNguoi.imageSmoothingQuality = "high";
+  veNguoi.filter = nguoiMau ? "none" : "sepia(.3) contrast(1.1) brightness(1.1) grayscale(1)";   // cùng bộ lọc với ảnh in trên báo
+  veNguoi.drawImage(cat, nx0 * R, ny0 * C, sr, sc, (T - dr) / 2, T - dc, dr, dc);
+  veNguoi.filter = "none";
+  hinhNguoi.needsUpdate = true;
+
+  // 3. bóng: dáng người làm nhòe
+  const B = tamBongNguoi.width;
+  veBongNguoi.clearRect(0, 0, B, B);
+  veBongNguoi.filter = "blur(7px)";
+  veBongNguoi.drawImage(matNa, nx0 * matNa.width, ny0 * matNa.height, nr * matNa.width, nc * matNa.height,
+    (B - dr * B / T) / 2, B - dc * B / T, dr * B / T, dc * B / T);
+  veBongNguoi.filter = "none";
+  hinhBongNguoi.needsUpdate = true;
+
+  // 4. cỡ người trong hộp: cao tối đa CAO_NGUOI, không rộng quá lòng hộp
+  const biCat = hop.y1 > .97;                                 // camera không thấy chân
+  const caoThat = Math.min(CAO_NGUOI * CAO_HOP, .88 * oAnh.rong * sc / sr);
+  nguoiDat.S = muot(nguoiDat.S, caoThat * T / dc, .25);
+  // không thấy chân thì hạ người xuống cho mép cắt khuất sau mép dưới của ô ảnh, và bỏ bóng trên sàn
+  const chim = (oAnh.y - CAO_HOP / 2) * (-Z_GIUA) / MAT_NHIN - .02;
+  nguoiDat.y = muot(nguoiDat.y, biCat ? chim : 0, .25);
+  nguoiDat.bong = muot(nguoiDat.bong, biCat ? 0 : 1, .25);
+}
+
+async function chayCamera() {
+  let mayTach;
+  try {
+    mayTach = await taoMayTach(thamSo.get("may") === "cpu" ? "CPU" : "GPU");
+  } catch (loi) {
+    console.warn("không dùng được GPU, chuyển sang CPU", loi);
+    mayTach = await taoMayTach("CPU");
+  }
+  const noi = () => {
+    const day = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/aquisition/stream`);
+    day.binaryType = "blob";
+    day.onmessage = async (tin) => {
+      let khung;
+      try {
+        khung = await createImageBitmap(tin.data);
+        if (!dangBao) xuLyKhung(mayTach, khung);             // ảnh vừa chụp đang nằm trong khung thì chỉ giữ kết nối
+        window.khungDaXuLy = (window.khungDaXuLy || 0) + 1;  // để đo tốc độ khi chỉnh máy
+      } catch (loi) {
+        console.error("lỗi xử lý khung hình", loi);
+      } finally {
+        if (khung) khung.close();
+        setTimeout(() => { if (day.readyState === WebSocket.OPEN) day.send("ready"); }, dangBao ? 400 : 0);
+      }
+    };
+    day.onclose = () => setTimeout(noi, 2000);
+  };
+  noi();
+}
+
+// ---------- đồng bộ với lượt chụp ở màn hình khách ----------
+let henDem = 0;
+function datSoDem(so) {
+  if (!soDem) return;
+  if (so === null) { soDem.nhom.visible = false; soDem.so = null; return; }
+  if (so === soDem.so) return;
+  soDem.so = so;
+  soDem.luc = performance.now();
+  const v = soDem.tam.getContext("2d");
+  v.clearRect(0, 0, 256, 256);
+  v.fillStyle = "#fff";
+  v.textAlign = "center";
+  v.textBaseline = "middle";
+  v.font = '210px "Alfa Slab One", serif';
+  v.fillText(String(so), 128, 138);
+  soDem.hinh.needsUpdate = true;
+  const mat = 0xf7eed8, canh2 = 0x8a6520;
+  soDem.cacLop.forEach((lop, i) => lop.material.color.set(i === 0 ? mat : canh2));
+  soDem.nhom.visible = true;
+}
+function demNguoc(giay) {
+  const het = performance.now() + giay * 1000;
+  clearInterval(henDem);
+  const nhip = () => {
+    const con = Math.ceil((het - performance.now()) / 1000);
+    if (con <= 0) { clearInterval(henDem); datSoDem(null); } else datSoDem(con);
+  };
+  nhip();
+  henDem = setInterval(nhip, 80);
+}
+
+function ngheApp() {
+  const nguon = new EventSource("/api/sse");
+  nguon.addEventListener("ProcessStateinfo", (e) => {
+    const d = JSON.parse(e.data);
+    if (d.target === "counting") {
+      thoiHienBao();                                          // khách mới vào chụp: bỏ số báo cũ
+      demNguoc(d.jobmodel.duration);
+    } else if (d.target === "capture") {
+      clearInterval(henDem);
+      datSoDem(null);
+      const chop = $("chop");
+      chop.classList.remove("sang");
+      void chop.offsetWidth;
+      chop.classList.add("sang");
+    } else if (!d.target) {
+      clearInterval(henDem);
+      datSoDem(null);
+    }
+  });
+  // khách chốt một tờ báo: app dựng lại ảnh và báo DbUpdate
+  nguon.addEventListener("DbUpdate", (e) => {
+    const muc = JSON.parse(e.data);
+    if (muc.media_type === "image" && !coManChinh) hienAnhChot(muc.id);   // có màn hình chính thì nghe nó, đủ cả nước ảnh và tít
+  });
+}
+
+// ---------- phím cho nhân viên ----------
+let henGoiY = 0;
+function hienGoiY() {
+  $("goi-y").classList.add("hien");
+  clearTimeout(henGoiY);
+  henGoiY = setTimeout(() => $("goi-y").classList.remove("hien"), 7000);
+}
+addEventListener("keydown", (e) => {
+  const phim = e.key.toLowerCase();
+  if (phim === "n") {
+    nen = nen === "trang" ? "den" : "trang";
+    localStorage.setItem("holobox-nen", nen);
+    datNen();
+  } else if (phim === "g") {
+    guong = !guong;
+    localStorage.setItem("holobox-guong", guong ? "1" : "0");
+  } else if (phim === "m") {
+    nguoiMau = !nguoiMau;
+    localStorage.setItem("holobox-mau", nguoiMau ? "1" : "0");
+  } else if (phim === "f") {
+    if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {});
+  }
+  hienGoiY();
+});
+addEventListener("pointerdown", hienGoiY);
+
+window.holobox = { get canh() { return canh; }, canh3d, the };          // cho nhân viên xem trạng thái trong bảng điều khiển
+await document.fonts.load('210px "Alfa Slab One"').catch(() => {});
+await dungCanh();
+// tờ đang chọn: lấy từ lần màn hình chính ghi gần nhất, rồi hỏi lại cho chắc
+let daLuu = {};
+try { daLuu = JSON.parse(localStorage.getItem("bao-xua-trang-thai") || "{}"); } catch (loi) { /* dữ liệu cũ hỏng: bỏ qua */ }
+datKhung(daLuu.slug || (mau[0] && mau[0].slug));
+chinhCo();
+if (kenh) kenh.postMessage({ loai: "hoi" });
+requestAnimationFrame(ve);
+ngheApp();
+hienGoiY();
+chayCamera().catch((loi) => console.error("không khởi động được phần tách người", loi));
+</script>
+</body>
+</html>
