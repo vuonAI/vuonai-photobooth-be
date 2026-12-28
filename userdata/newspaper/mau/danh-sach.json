@@ -28,6 +28,8 @@
   "ten": "London 1890",
   "giay_cu": "userdata/newspaper/mau/london-giay-cu.png",
   "in_an": "userdata/newspaper/mau/london-in-an.png",
+  "rong": 1654,
+  "cao": 2339,
   "o_anh": {
    "pos_x": 70,
    "pos_y": 651,
@@ -49,6 +51,8 @@
   "ten": "New York 1925",
   "giay_cu": "userdata/newspaper/mau/newyork-giay-cu.png",
   "in_an": "userdata/newspaper/mau/newyork-in-an.png",
+  "rong": 1654,
+  "cao": 2339,
   "o_anh": {
    "pos_x": 70,
    "pos_y": 968,
@@ -70,6 +74,8 @@
   "ten": "Paris 1900",
   "giay_cu": "userdata/newspaper/mau/paris-giay-cu.png",
   "in_an": "userdata/newspaper/mau/paris-in-an.png",
+  "rong": 1654,
+  "cao": 2339,
   "o_anh": {
    "pos_x": 130,
    "pos_y": 437,
@@ -91,6 +97,8 @@
   "ten": "Berlin 1925",
   "giay_cu": "userdata/newspaper/mau/berlin-giay-cu.png",
   "in_an": "userdata/newspaper/mau/berlin-in-an.png",
+  "rong": 1654,
+  "cao": 2339,
   "o_anh": {
    "pos_x": 456,
    "pos_y": 665,
@@ -112,6 +120,8 @@
   "ten": "Roma 1955",
   "giay_cu": "userdata/newspaper/mau/roma-giay-cu.png",
   "in_an": "userdata/newspaper/mau/roma-in-an.png",
+  "rong": 1654,
+  "cao": 2339,
   "o_anh": {
    "pos_x": 70,
    "pos_y": 575,
@@ -133,6 +143,8 @@
   "ten": "Moskva 1925",
   "giay_cu": "userdata/newspaper/mau/moskva-giay-cu.png",
   "in_an": "userdata/newspaper/mau/moskva-in-an.png",
+  "rong": 1654,
+  "cao": 2339,
   "o_anh": {
    "pos_x": 208,
    "pos_y": 900,
@@ -154,6 +166,8 @@
   "ten": "Tokyo 1935",
   "giay_cu": "userdata/newspaper/mau/tokyo-giay-cu.png",
   "in_an": "userdata/newspaper/mau/tokyo-in-an.png",
+  "rong": 1654,
+  "cao": 2339,
   "o_anh": {
    "pos_x": 70,
    "pos_y": 299,
@@ -175,6 +189,8 @@
   "ten": "Thượng Hải 1935",
   "giay_cu": "userdata/newspaper/mau/shanghai-giay-cu.png",
   "in_an": "userdata/newspaper/mau/shanghai-in-an.png",
+  "rong": 1654,
+  "cao": 2339,
   "o_anh": {
    "pos_x": 284,
    "pos_y": 436,
@@ -196,6 +212,8 @@
   "ten": "Miền Tây 1880",
   "giay_cu": "userdata/newspaper/mau/mientay-giay-cu.png",
   "in_an": "userdata/newspaper/mau/mientay-in-an.png",
+  "rong": 1654,
+  "cao": 2339,
   "o_anh": {
    "pos_x": 257,
    "pos_y": 800,

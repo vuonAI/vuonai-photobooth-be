@@ -60,10 +60,10 @@ def _loc_dam(anh: Image.Image) -> Image.Image:
 
 
 BO_LOC = {
-    "": lambda anh: pilgram2.inkwell(anh).convert("RGB"),      # đen trắng, mặc định
-    "nau": _loc_nau,                                            # nâu xưa
+    "": lambda anh: pilgram2.inkwell(anh).convert("RGB"),  # đen trắng, mặc định
+    "nau": _loc_nau,  # nâu xưa
     "mau": lambda anh: pilgram2.earlybird(anh).convert("RGB"),  # màu phim cũ
-    "dam": _loc_dam,                                            # đen trắng đậm nét
+    "dam": _loc_dam,  # đen trắng đậm nét
 }
 
 # ---------- dòng tít riêng của khách, in thành băng chữ ở đáy ảnh ----------
@@ -81,18 +81,48 @@ NGON_NGU = {
     "shanghai": ("zh", "NotoSerifTC-Variable.ttf"),
     "mientay": ("en", "AlfaSlabOne-Regular.ttf"),
 }
-KHACH_KHONG_TEN = {"vi": "KHÁCH QUÝ", "en": "OUR GUEST", "fr": "NOTRE INVITÉ", "de": "UNSER GAST", "it": "L'OSPITE D'ONORE",
-                   "ru": "НАШ ГОСТЬ", "ja": "本日の主役", "zh": "今日主角"}
+KHACH_KHONG_TEN = {
+    "vi": "KHÁCH QUÝ",
+    "en": "OUR GUEST",
+    "fr": "NOTRE INVITÉ",
+    "de": "UNSER GAST",
+    "it": "L'OSPITE D'ONORE",
+    "ru": "НАШ ГОСТЬ",
+    "ja": "本日の主役",
+    "zh": "今日主角",
+}
 # Câu tít viết sẵn theo chủ đề. Khi có khóa API thì thay hàm viet_tit bằng lời AI viết; phần in lên báo giữ nguyên.
 CAU_TIT = {
-    "anh-hung": {"vi": "{ten} CỨU CẢ BỮA TIỆC!", "en": "{ten} SAVES THE PARTY!", "fr": "{ten} SAUVE LA SOIRÉE !", "de": "{ten} RETTET DAS FEST!",
-                 "it": "{ten} SALVA LA FESTA!", "ru": "{ten} СПАСАЕТ ПРАЗДНИК!", "ja": "{ten}、宴を救う！", "zh": "{ten}拯救全場！"},
-    "hai-huoc": {"vi": "{ten} LÀM CẢ PHÒNG CƯỜI NGHIÊNG NGẢ!", "en": "{ten} HAS THE WHOLE ROOM IN STITCHES!", "fr": "{ten} FAIT RIRE TOUTE LA SALLE !",
-                 "de": "{ten} BRINGT DEN SAAL ZUM LACHEN!", "it": "{ten} FA RIDERE TUTTA LA SALA!", "ru": "{ten} СМЕШИТ ВЕСЬ ЗАЛ!",
-                 "ja": "{ten}、会場を笑わせる！", "zh": "{ten}逗笑全場！"},
-    "noi-tieng": {"vi": "{ten} VỪA TỚI, ỐNG KÍNH ĐỔ DỒN!", "en": "{ten} ARRIVES, CAMERAS GO WILD!", "fr": "{ten} ARRIVE, LES FLASHS CRÉPITENT !",
-                  "de": "{ten} KOMMT, ALLE KAMERAS KLICKEN!", "it": "{ten} ARRIVA, I FLASH IMPAZZISCONO!", "ru": "{ten} В ЗАЛЕ, КАМЕРЫ НЕ УМОЛКАЮТ!",
-                  "ja": "{ten}登場、カメラ殺到！", "zh": "{ten}登場　鏡頭齊聚！"},
+    "anh-hung": {
+        "vi": "{ten} CỨU CẢ BỮA TIỆC!",
+        "en": "{ten} SAVES THE PARTY!",
+        "fr": "{ten} SAUVE LA SOIRÉE !",
+        "de": "{ten} RETTET DAS FEST!",
+        "it": "{ten} SALVA LA FESTA!",
+        "ru": "{ten} СПАСАЕТ ПРАЗДНИК!",
+        "ja": "{ten}、宴を救う！",
+        "zh": "{ten}拯救全場！",
+    },
+    "hai-huoc": {
+        "vi": "{ten} LÀM CẢ PHÒNG CƯỜI NGHIÊNG NGẢ!",
+        "en": "{ten} HAS THE WHOLE ROOM IN STITCHES!",
+        "fr": "{ten} FAIT RIRE TOUTE LA SALLE !",
+        "de": "{ten} BRINGT DEN SAAL ZUM LACHEN!",
+        "it": "{ten} FA RIDERE TUTTA LA SALA!",
+        "ru": "{ten} СМЕШИТ ВЕСЬ ЗАЛ!",
+        "ja": "{ten}、会場を笑わせる！",
+        "zh": "{ten}逗笑全場！",
+    },
+    "noi-tieng": {
+        "vi": "{ten} VỪA TỚI, ỐNG KÍNH ĐỔ DỒN!",
+        "en": "{ten} ARRIVES, CAMERAS GO WILD!",
+        "fr": "{ten} ARRIVE, LES FLASHS CRÉPITENT !",
+        "de": "{ten} KOMMT, ALLE KAMERAS KLICKEN!",
+        "it": "{ten} ARRIVA, I FLASH IMPAZZISCONO!",
+        "ru": "{ten} В ЗАЛЕ, КАМЕРЫ НЕ УМОЛКАЮТ!",
+        "ja": "{ten}登場、カメラ殺到！",
+        "zh": "{ten}登場　鏡頭齊聚！",
+    },
 }
 
 
@@ -184,7 +214,7 @@ class MayIn:
             font = ImageFont.truetype(phong, size=co)
             if "Variable" in phong:
                 try:
-                    font.set_variation_by_axes([900])       # nét đậm nhất của phông biến thiên
+                    font.set_variation_by_axes([900])  # nét đậm nhất của phông biến thiên
                 except OSError:
                     pass
             x0, y0, x1, y1 = font.getbbox(tit)

@@ -9,6 +9,9 @@
 /userdata/*
 # quầy báo xưa: mẫu báo, màn hình khách, màn hình Holobox
 !/userdata/newspaper/
+# giao diện nằm ở kho vuonai-photobooth, lấy về bằng dong-bo-giao-dien.sh
+/userdata/newspaper/khach/
+/userdata/newspaper/holobox/
 /tmp
 /recycle
 /plugins/*
@@ -43,4 +46,3 @@ openapi.json
 
 # testing
 /experimental
-

@@ -27,7 +27,7 @@ from .trang_bao import BO_LOC, CAU_TIT, MayIn, viet_tit
 logger = logging.getLogger(__name__)
 
 CONG = int(os.environ.get("BAO_XUA_CONG", "8001"))
-MAY_DUOC_GOI = {"127.0.0.1", "localhost", "::1"}       # chỉ trang mở từ chính máy này mới được gửi tên khách
+MAY_DUOC_GOI = {"127.0.0.1", "localhost", "::1"}  # chỉ trang mở từ chính máy này mới được gửi tên khách
 TEN_DAI_NHAT = 16
 _KHONG_HOP_LE = re.compile(r"[^0-9A-ZÀ-ỹ .'-]", re.IGNORECASE)
 
@@ -51,13 +51,13 @@ class BaoXua(BaseFilter):
         plugin = self
 
         class NhanKhach(BaseHTTPRequestHandler):
-            def log_message(self, format, *args):               # noqa: A002 - tên tham số của thư viện chuẩn
+            def log_message(self, format, *args):  # noqa: A002 - tên tham số của thư viện chuẩn
                 logger.debug("cổng báo xưa: " + format, *args)
 
             def _nguon_hop_le(self) -> str | None:
                 nguon = self.headers.get("Origin")
                 if not nguon:
-                    return ""                                   # gọi thẳng từ máy (curl), không phải từ một trang web
+                    return ""  # gọi thẳng từ máy (curl), không phải từ một trang web
                 return nguon if urlparse(nguon).hostname in MAY_DUOC_GOI else None
 
             def _tra(self, ma: int, noi_dung: dict) -> None:
@@ -72,12 +72,12 @@ class BaoXua(BaseFilter):
                 self.end_headers()
                 self.wfile.write(than)
 
-            def do_GET(self):                                   # noqa: N802
+            def do_GET(self):  # noqa: N802
                 if self._nguon_hop_le() is None:
                     return self._tra(403, {"loi": "nguồn không được phép"})
                 self._tra(200, plugin.trang_thai())
 
-            def do_POST(self):                                  # noqa: N802
+            def do_POST(self):  # noqa: N802
                 if self._nguon_hop_le() is None:
                     return self._tra(403, {"loi": "nguồn không được phép"})
                 if urlparse(self.path).path != "/khach":
@@ -109,8 +109,8 @@ class BaoXua(BaseFilter):
             self._cong = None
 
     def dat_khach(self, ten: object, chu_de: object) -> None:
-        chu_de = chu_de if chu_de in CAU_TIT else ""
-        self._may_in.khach = {"ten": lam_sach_ten(ten), "chu_de": chu_de} if chu_de else {}
+        hop_le = isinstance(chu_de, str) and chu_de in CAU_TIT
+        self._may_in.khach = {"ten": lam_sach_ten(ten), "chu_de": str(chu_de)} if hop_le else {}
 
     def trang_thai(self) -> dict:
         khach = self._may_in.khach

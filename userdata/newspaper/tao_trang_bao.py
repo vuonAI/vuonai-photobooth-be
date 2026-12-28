@@ -16,11 +16,15 @@ mau/danh-sach.json ghi vị trí ô ảnh và dòng ngày của từng mẫu, ph
 action trong app. Tên báo đều là tên đặt ra, không dùng tên tờ báo có thật.
 Muốn đổi chữ thì sửa trong hàm mau_... của mẫu đó rồi chạy lại; cỡ chữ bài tự co giãn
 cho vừa cột.
+
+Thêm --holobox để vẽ bản đứng 9:16 (mau/<mẫu>-hop-giay-cu.png, mau/danh-sach-hop.json).
 """
+
+# ruff: noqa: E501  (bài báo là các câu dài, ngắt dòng chỉ làm khó đọc)
 
 import json
 import sys
-from functools import lru_cache
+from functools import cache
 from pathlib import Path
 
 import numpy as np
@@ -39,7 +43,9 @@ THEM = 0
 
 def lon_canh_anh() -> float:
     """Cỡ chữ lớn nhất cho cột đứng cạnh ảnh: bản Holobox cột cao hơn nhiều nên cho chữ to tới mức lấp kín."""
-    return 1.3 + THEM / 2400   # to hơn nữa thì tít trong khung và bảng chấm dẫn bị tràn cột
+    return 1.3 + THEM / 2400  # to hơn nữa thì tít trong khung và bảng chấm dẫn bị tràn cột
+
+
 LE = 70
 PHAI = W - LE
 RONG = W - 2 * LE
@@ -58,19 +64,19 @@ FRAKTUR = "UnifrakturMaguntia-Book.ttf"
 # ---------------------------------------------------------------- CÔNG CỤ VẼ
 
 
-@lru_cache(maxsize=None)
+@cache
 def F(ten: str, co: int, dam: int | None = None, opsz: int | None = None) -> ImageFont.FreeTypeFont:
     f = ImageFont.truetype(str(FONTS / ten), co)
     if dam is not None or opsz is not None:
-        gia_tri = []
+        gia_tri: list[float] = []
         for truc in f.get_variation_axes():
             ten_truc = truc["name"].decode() if isinstance(truc["name"], bytes) else truc["name"]
-            v = truc["default"]
+            v: int = truc["default"] or 0
             if "eight" in ten_truc and dam is not None:
                 v = dam
             elif "ptical" in ten_truc and opsz is not None:
                 v = opsz
-            gia_tri.append(min(max(v, truc["minimum"]), truc["maximum"]))
+            gia_tri.append(int(min(max(v, truc["minimum"] or 0), truc["maximum"] or v)))
         f.set_variation_by_axes(gia_tri)
     return f
 
@@ -190,7 +196,7 @@ def chu_xoay(anh: Image.Image, x, y, chu, f, goc=90, fill=255, gian=0):
     """Dán một dòng chữ đã xoay lên lớp mực."""
     do = ImageDraw.Draw(anh)
     hop = do.textbbox((0, 0), chu, font=f)
-    tam = Image.new("L", (rong_chu(do, chu, f, gian) + 8, hop[3] - hop[1] + 8), 0)
+    tam = Image.new("L", (round(rong_chu(do, chu, f, gian)) + 8, round(hop[3] - hop[1]) + 8), 0)
     ve_chu(ImageDraw.Draw(tam), 4, 4 - hop[1], chu, f, gian)
     tam = tam.rotate(goc, expand=True)
     anh.paste(fill, (round(x), round(y)), tam)
@@ -315,12 +321,17 @@ class Dong:
                 phan = []  # (cao, hàm vẽ(x, y))
                 for doan in khoi[2]:
                     if isinstance(doan, tuple):
-                        phan.append((k["hop_cao"], lambda x, y, doan=doan: self._cham(x, y, doan, trong_hop)))
+                        phan.append((k["hop_cao"], lambda x, y, doan=doan, rong=trong_hop: self._cham(x, y, doan, rong)))
                         continue
                     dong = ngat_dong(d, doan, k["hop"], trong_hop)
                     for i, tu in enumerate(dong):
                         deu = i < len(dong) - 1
-                        phan.append((k["hop_cao"], lambda x, y, tu=tu, deu=deu: ve_dong(d, x, y, tu, k["hop"], trong_hop, 0, deu, k.get("hop_giua", False))))
+                        phan.append(
+                            (
+                                k["hop_cao"],
+                                lambda x, y, tu=tu, deu=deu, rong=trong_hop: ve_dong(d, x, y, tu, k["hop"], rong, 0, deu, k.get("hop_giua", False)),
+                            )
+                        )
                     phan.append((round(k["hop_cao"] * 0.3), None))
                 cao = dem + k["hop_tit_cao"] + 14 + sum(c for c, _ in phan) + dem // 2
                 them(cao + round(24 * k["s"]), lambda x, y, khoi=khoi, phan=phan, cao=cao, dem=dem: self._hop(x, y, khoi[1], phan, cao, dem))
@@ -593,14 +604,23 @@ def mau_saigon(t: Trang):
 
     bai = [
         ("tit", "CẢ BUỔI TIỆC XÔN XAO"),
-        ("bai", "Theo tin riêng của bản báo, vào lúc buổi tiệc đang vui nhất, một nhóm khách quý đã bước tới trước ống kính và lập tức làm sáng cả gian phòng. Ai có mặt cũng tấm tắc khen."),
+        (
+            "bai",
+            "Theo tin riêng của bản báo, vào lúc buổi tiệc đang vui nhất, một nhóm khách quý đã bước tới trước ống kính và lập tức làm sáng cả gian phòng. Ai có mặt cũng tấm tắc khen.",
+        ),
         ("bai", "Phóng viên ảnh chỉ kịp bấm máy một lần. Tấm ảnh ấy nay được đưa lên trang nhất để bạn đọc gần xa cùng thưởng lãm."),
         ("sao",),
         ("tit", "LỜI NGƯỜI CHỨNG KIẾN"),
-        ("bai", "Một vị khách đứng gần đó quả quyết: «Tôi đã dự nhiều đám tiệc, song chưa lần nào thấy ai ăn ảnh như vậy.» Bí quyết, theo lời vị này, rất giản dị: đứng cạnh người mình quý và nghĩ tới một chuyện vui."),
+        (
+            "bai",
+            "Một vị khách đứng gần đó quả quyết: «Tôi đã dự nhiều đám tiệc, song chưa lần nào thấy ai ăn ảnh như vậy.» Bí quyết, theo lời vị này, rất giản dị: đứng cạnh người mình quý và nghĩ tới một chuyện vui.",
+        ),
         ("sao",),
         ("tit", "DỰ BÁO THỜI TIẾT"),
-        ("bai", "Hôm nay trời đẹp, lòng người phơi phới. Chiều tối có mưa lời chúc, gió hiu hiu thổi từ phía bàn tiệc. Đêm về nhiều tiếng cười, đôi nơi có hát hò. Nhiệt độ tình thân tiếp tục tăng. Bà con ra đường nhớ mang theo nụ cười."),
+        (
+            "bai",
+            "Hôm nay trời đẹp, lòng người phơi phới. Chiều tối có mưa lời chúc, gió hiu hiu thổi từ phía bàn tiệc. Đêm về nhiều tiếng cười, đôi nơi có hát hò. Nhiệt độ tình thân tiếp tục tăng. Bà con ra đường nhớ mang theo nụ cười.",
+        ),
         ("sao",),
         ("tit", "TIN VẮN"),
         ("tin", "Bàn tiệc báo tin món ngon vẫn còn, xin quý khách chớ ngại."),
@@ -609,7 +629,14 @@ def mau_saigon(t: Trang):
     ]
     vua_cot(d, bai, cot[:2], rong_cot, k, [("tin", "Diễn văn ngắn gọn, cả phòng thở phào.")], ten="bài")
     rao = [
-        ("hop", "RAO VẶT", ["CẦN TÌM người chụp chung thêm một kiểu ảnh nữa. Ai nhận lời xin tới ngay quầy chụp ảnh, không cần hẹn trước.", "NHẮN TIN: Ai để quên nụ cười trước ống kính, xin quay lại nhận. Tòa soạn vẫn giữ hộ."]),
+        (
+            "hop",
+            "RAO VẶT",
+            [
+                "CẦN TÌM người chụp chung thêm một kiểu ảnh nữa. Ai nhận lời xin tới ngay quầy chụp ảnh, không cần hẹn trước.",
+                "NHẮN TIN: Ai để quên nụ cười trước ống kính, xin quay lại nhận. Tòa soạn vẫn giữ hộ.",
+            ],
+        ),
         ("hop", "KÍNH CÁO", ["Số báo này không bán. Xin quý khách giữ làm kỷ niệm, lồng khung treo tường hoặc chuyền tay cho người thân cùng xem."]),
     ]
     vua_cot(d, rao, cot[2:], rong_cot, k, ten="rao vặt")
@@ -650,13 +677,35 @@ def mau_london(t: Trang):
     ya += 52
     ke(d, ya, 1, giua - 60, giua + 60)
     ya += 12
-    ya = doan_giua(d, ya, "Scenes of Uncommon Merriment.—The Company Declared the Handsomest of the Season.—Dancing Resumed.", F(FELLI, 30), 38, LE, giua_phai) + 12
+    ya = (
+        doan_giua(
+            d,
+            ya,
+            "Scenes of Uncommon Merriment.—The Company Declared the Handsomest of the Season.—Dancing Resumed.",
+            F(FELLI, 30),
+            38,
+            LE,
+            giua_phai,
+        )
+        + 12
+    )
 
     rong_anh = giua_phai - LE
     o_anh = (LE, ya, rong_anh, round(rong_anh / 1.5) + THEM)
     khung_anh(d, o_anh)
     ya += o_anh[3] + 14
-    ya = doan_giua(d, ya, "From a photograph taken on the spot by our own artist. The sitters declined to make any statement, and merely smiled.", F(FELLI, 24), 30, LE, giua_phai) + 8
+    ya = (
+        doan_giua(
+            d,
+            ya,
+            "From a photograph taken on the spot by our own artist. The sitters declined to make any statement, and merely smiled.",
+            F(FELLI, 24),
+            30,
+            LE,
+            giua_phai,
+        )
+        + 8
+    )
     ya = ke_doi(d, ya, 1, 1) + 14
 
     def k(s):
@@ -666,13 +715,28 @@ def mau_london(t: Trang):
     ke_cot(d, cot, khe)
     bai = [
         ("tit", "THE GRAND OCCASION."),
-        ("bai", "We are requested to state, upon the very best authority, that the entertainment held this evening surpassed in brilliancy every assembly of the present season. The company began to arrive at an early hour, and by the time the lamps were lit the rooms presented a scene of the liveliest animation."),
-        ("bai", "It was at the height of the festivities that the distinguished persons whose likeness we have the honour to publish above were prevailed upon to stand before the photographic apparatus. The operator, a gentleman of long experience, assures us that he has seldom met with sitters of such natural grace, nor with smiles so entirely unprompted."),
-        ("bai", "The portrait was secured in a single exposure. Those who were present declare that the room grew perceptibly brighter at the moment the shutter fell, a circumstance which our scientific correspondent is at a loss to explain."),
+        (
+            "bai",
+            "We are requested to state, upon the very best authority, that the entertainment held this evening surpassed in brilliancy every assembly of the present season. The company began to arrive at an early hour, and by the time the lamps were lit the rooms presented a scene of the liveliest animation.",
+        ),
+        (
+            "bai",
+            "It was at the height of the festivities that the distinguished persons whose likeness we have the honour to publish above were prevailed upon to stand before the photographic apparatus. The operator, a gentleman of long experience, assures us that he has seldom met with sitters of such natural grace, nor with smiles so entirely unprompted.",
+        ),
+        (
+            "bai",
+            "The portrait was secured in a single exposure. Those who were present declare that the room grew perceptibly brighter at the moment the shutter fell, a circumstance which our scientific correspondent is at a loss to explain.",
+        ),
         ("sao",),
         ("tit", "OPINION OF THE COMPANY."),
-        ("bai", "A lady of the party, on being shown the result, was heard to remark that it ought to be framed without delay. In this opinion we most heartily concur, and we recommend the same course to every reader who is fortunate enough to obtain a copy of the present number."),
-        ("bai", "The dancing was afterwards resumed with great spirit, and was kept up, we understand, until an hour which this journal forbears to mention."),
+        (
+            "bai",
+            "A lady of the party, on being shown the result, was heard to remark that it ought to be framed without delay. In this opinion we most heartily concur, and we recommend the same course to every reader who is fortunate enough to obtain a copy of the present number.",
+        ),
+        (
+            "bai",
+            "The dancing was afterwards resumed with great spirit, and was kept up, we understand, until an hour which this journal forbears to mention.",
+        ),
     ]
     them = [
         ("tin", "The carriages are ordered for a very late hour."),
@@ -685,22 +749,42 @@ def mau_london(t: Trang):
     d.rectangle([x4 - khe // 2, y, x4 - khe // 2, day], fill=255)
     tin = [
         ("tit", "LATEST INTELLIGENCE."),
-        ("bai", "BY ELECTRIC TELEGRAPH.—Reports from all quarters of the room agree that the evening is a complete success. Further particulars are expected hourly."),
+        (
+            "bai",
+            "BY ELECTRIC TELEGRAPH.—Reports from all quarters of the room agree that the evening is a complete success. Further particulars are expected hourly.",
+        ),
         ("sao",),
         ("tit", "THE WEATHER."),
-        ("bai", "Fair and settled, with a rising tendency to laughter. Light breezes from the direction of the supper table. Outlook for the remainder of the evening: excellent."),
+        (
+            "bai",
+            "Fair and settled, with a rising tendency to laughter. Light breezes from the direction of the supper table. Outlook for the remainder of the evening: excellent.",
+        ),
         ("sao",),
         ("tit", "COURT AND SOCIETY."),
-        ("bai", "The guests of honour arrived punctually and were received with every mark of affection. They wore, by general consent, the most becoming smiles seen in town this year."),
+        (
+            "bai",
+            "The guests of honour arrived punctually and were received with every mark of affection. They wore, by general consent, the most becoming smiles seen in town this year.",
+        ),
         ("sao",),
         ("tit", "THE MUSIC."),
-        ("bai", "The band has undertaken to give one piece more, provided the applause be sufficiently warm. The public is earnestly desired to do its duty."),
+        (
+            "bai",
+            "The band has undertaken to give one piece more, provided the applause be sufficiently warm. The public is earnestly desired to do its duty.",
+        ),
         ("sao",),
         ("hop", "WANTED,", ["A Partner for one more photograph. Apply at once to the camera. No references required."]),
         ("hop", "LOST,", ["One Smile, left before the lens this evening. The owner may recover it upon application; the Editor is keeping it safe."]),
-        ("hop", "NOTICE.", ["This paper is not for sale. Readers are respectfully invited to keep it as a souvenir, or to pass it from hand to hand among their friends."]),
+        (
+            "hop",
+            "NOTICE.",
+            [
+                "This paper is not for sale. Readers are respectfully invited to keep it as a souvenir, or to pass it from hand to hand among their friends."
+            ],
+        ),
     ]
-    vua_cot(d, tin, [(x4, y, day)], rong_cot, k, [("tin", "Supper is announced. Our correspondent lays down his pen.")], lon=lon_canh_anh(), ten="cột tin")
+    vua_cot(
+        d, tin, [(x4, y, day)], rong_cot, k, [("tin", "Supper is announced. Our correspondent lays down his pen.")], lon=lon_canh_anh(), ten="cột tin"
+    )
 
     ke_doi(d, day + 14, 1, 3)
     ve_giua(d, day + 34, "Printed and Published at the Office of Good Cheer, where Orders and Compliments are Received.", F(FELLI, 25))
@@ -749,7 +833,18 @@ def mau_newyork(t: Trang):
     khung_anh(d, o_anh, "dam")
     x_ben = LE + rong_anh + 36
     y_duoi = y + o_anh[3] + 18
-    y_duoi = doan_giua(d, y_duoi, "CAUGHT IN THE ACT — Our photographer snapped these swell folks having the time of their lives. They did not deny it.", F(OSI, 25), 32, LE, LE + rong_anh) + 4
+    y_duoi = (
+        doan_giua(
+            d,
+            y_duoi,
+            "CAUGHT IN THE ACT — Our photographer snapped these swell folks having the time of their lives. They did not deny it.",
+            F(OSI, 25),
+            32,
+            LE,
+            LE + rong_anh,
+        )
+        + 4
+    )
 
     def k(s):
         return kieu(s, (OSWALD, 32, 700), (OS, 25), (ANTON, 38), (OSB, 25), tit_kieu="hai", tit_gian=1, hop_khung="dam", hop_gian=3)
@@ -760,7 +855,9 @@ def mau_newyork(t: Trang):
         ("bai", "“Best party of the year, and you can print that,” said one guest. So we did."),
         ("bai", "Asked for the secret, another guest said: stand next to somebody you like, look at the camera, and think of something funny."),
     ]
-    vua_cot(d, ben, [(x_ben, y - 8, y_duoi)], PHAI - x_ben, k, [("tin", "More on Page 2, if there were a Page 2.")], lon=lon_canh_anh(), ten="cột bên")
+    vua_cot(
+        d, ben, [(x_ben, y - 8, y_duoi)], PHAI - x_ben, k, [("tin", "More on Page 2, if there were a Page 2.")], lon=lon_canh_anh(), ten="cột bên"
+    )
 
     y = ke_doi(d, y_duoi + 6, 2, 2) + 16
     day = H - 104
@@ -770,15 +867,28 @@ def mau_newyork(t: Trang):
     ke_cot(d, cot, khe)
     bai = [
         ("tit", "NOBODY WANTS TO GO HOME"),
-        ("bai", "NEW YORK, tonight — The joint was jumping and the band was hot when the folks pictured above stepped up to the camera and stopped the show cold. Eyewitnesses say the flash went off, the crowd let out a cheer, and nobody has quit grinning since."),
-        ("bai", "Our photographer, a hard-boiled veteran of a thousand parties, called it the easiest picture he ever took. “They just stood there and looked like a million bucks,” he told this paper."),
+        (
+            "bai",
+            "NEW YORK, tonight — The joint was jumping and the band was hot when the folks pictured above stepped up to the camera and stopped the show cold. Eyewitnesses say the flash went off, the crowd let out a cheer, and nobody has quit grinning since.",
+        ),
+        (
+            "bai",
+            "Our photographer, a hard-boiled veteran of a thousand parties, called it the easiest picture he ever took. “They just stood there and looked like a million bucks,” he told this paper.",
+        ),
         ("tit", "BAND PLAYS ON"),
-        ("bai", "The orchestra promised one more number if the applause got loud enough. It got loud enough. At press time the dance floor was still full and the management had given up looking at the clock."),
+        (
+            "bai",
+            "The orchestra promised one more number if the applause got loud enough. It got loud enough. At press time the dance floor was still full and the management had given up looking at the clock.",
+        ),
         ("tit", "FLASHES"),
         ("tin", "The cake is going fast. Step lively."),
         ("tin", "Speeches ran short, to general relief."),
         ("tin", "Lost: one dull moment. Nobody is looking for it."),
-        ("hop", "NOTICE TO READERS", ["This paper is not for sale. Hang it on the wall, show it to the neighbors, and tell them you made the front page."]),
+        (
+            "hop",
+            "NOTICE TO READERS",
+            ["This paper is not for sale. Hang it on the wall, show it to the neighbors, and tell them you made the front page."],
+        ),
     ]
     vua_cot(d, bai, cot, rong_cot, k, [("tin", "Weather tomorrow: who cares."), ("tin", "The management thanks you.")], ten="bài")
 
@@ -835,8 +945,14 @@ def mau_paris(t: Trang):
 
     bai = [
         ("tit", "LA SOIRÉE"),
-        ("bai", "La fête battait son plein lorsque les personnes que l'on voit ci-dessus ont bien voulu poser devant l'objectif de notre photographe. De mémoire d'invité, on n'avait jamais vu sourires plus éclatants ni compagnie plus élégante."),
-        ("bai", "Le cliché fut pris d'un seul coup. Notre opérateur, qui en a pourtant vu d'autres, assure n'avoir jamais eu la tâche aussi facile : « Ils se sont placés, ils ont souri, et la salle s'est éclairée. »"),
+        (
+            "bai",
+            "La fête battait son plein lorsque les personnes que l'on voit ci-dessus ont bien voulu poser devant l'objectif de notre photographe. De mémoire d'invité, on n'avait jamais vu sourires plus éclatants ni compagnie plus élégante.",
+        ),
+        (
+            "bai",
+            "Le cliché fut pris d'un seul coup. Notre opérateur, qui en a pourtant vu d'autres, assure n'avoir jamais eu la tâche aussi facile : « Ils se sont placés, ils ont souri, et la salle s'est éclairée. »",
+        ),
         ("sao",),
         ("tit", "ÉCHOS"),
         ("tin", "L'orchestre promet un dernier morceau si les applaudissements sont assez nourris."),
@@ -882,13 +998,27 @@ def mau_berlin(t: Trang):
     x_anh = LE + rong_cot + khe
     o_anh = (x_anh, y + 6, rong_anh, round(rong_anh / 1.5) + THEM)
     khung_anh(d, o_anh)
-    y_anh = doan_giua(d, y + o_anh[3] + 22, "Die Gäste des Abends, aufgenommen von unserem Photographen. Eine Stellungnahme lehnten sie lächelnd ab.", F(OSI, 24), 31, x_anh, PHAI) + 4
+    y_anh = (
+        doan_giua(
+            d,
+            y + o_anh[3] + 22,
+            "Die Gäste des Abends, aufgenommen von unserem Photographen. Eine Stellungnahme lehnten sie lächelnd ab.",
+            F(OSI, 24),
+            31,
+            x_anh,
+            PHAI,
+        )
+        + 4
+    )
 
     def k(s):
         return kieu(s, (FRAKTUR, 38), (OS, 24), (FRAKTUR, 40), (OSI, 24), hop_gian=1)
 
     mo_dau = [
-        ("bai", "Berlin, heute abend. Mitten im schönsten Trubel des Festes traten die nebenstehend abgebildeten Herrschaften vor die Kamera, und augenblicklich wurde es heller im Saal. Unser Photograph, sonst ein Mann von wenig Worten, erklärte, er habe in seiner ganzen Laufbahn noch nie so mühelos eine so glänzende Aufnahme gemacht."),
+        (
+            "bai",
+            "Berlin, heute abend. Mitten im schönsten Trubel des Festes traten die nebenstehend abgebildeten Herrschaften vor die Kamera, und augenblicklich wurde es heller im Saal. Unser Photograph, sonst ein Mann von wenig Worten, erklärte, er habe in seiner ganzen Laufbahn noch nie so mühelos eine so glänzende Aufnahme gemacht.",
+        ),
         ("sao",),
         ("hop", "Gesucht", ["wird eine Begleitung für noch eine Aufnahme. Meldungen sofort am Photostand, ohne Voranmeldung."]),
     ]
@@ -901,11 +1031,20 @@ def mau_berlin(t: Trang):
     ke_cot(d, cot, khe)
     bai = [
         ("tit", "Stimmen aus dem Saal"),
-        ("bai", "„Ich war schon auf vielen Festen, aber so photogen war noch niemand“, versicherte ein Gast, der in der Nähe stand. Ein anderer verriet das Geheimnis: Man stelle sich neben einen Menschen, den man gern hat, schaue in die Linse und denke an etwas Schönes."),
-        ("bai", "Die Aufnahme gelang beim ersten Versuch. Die Schriftleitung beschloß einstimmig, sie noch in der Nacht auf die erste Seite zu setzen."),
+        (
+            "bai",
+            "„Ich war schon auf vielen Festen, aber so photogen war noch niemand“, versicherte ein Gast, der in der Nähe stand. Ein anderer verriet das Geheimnis: Man stelle sich neben einen Menschen, den man gern hat, schaue in die Linse und denke an etwas Schönes.",
+        ),
+        (
+            "bai",
+            "Die Aufnahme gelang beim ersten Versuch. Die Schriftleitung beschloß einstimmig, sie noch in der Nacht auf die erste Seite zu setzen.",
+        ),
         ("sao",),
         ("tit", "Wetterbericht"),
-        ("bai", "Heiter bis ausgelassen. Gegen Abend vereinzelt Glückwünsche, später verbreitet Gelächter. Leichter Wind aus Richtung Büfett. Die Temperatur der Herzlichkeit steigt weiter."),
+        (
+            "bai",
+            "Heiter bis ausgelassen. Gegen Abend vereinzelt Glückwünsche, später verbreitet Gelächter. Leichter Wind aus Richtung Büfett. Die Temperatur der Herzlichkeit steigt weiter.",
+        ),
         ("sao",),
         ("tit", "Kurze Meldungen"),
         ("tin", "Das Büfett meldet: Es ist noch reichlich da."),
@@ -917,8 +1056,15 @@ def mau_berlin(t: Trang):
         ("bai", "Wie wir kurz vor Redaktionsschluß erfahren, wird noch getanzt. Ein Ende ist nicht abzusehen."),
         ("sao",),
         ("tit", "Aus der Gesellschaft"),
-        ("bai", "Die Ehrengäste erschienen pünktlich und wurden mit allgemeiner Herzlichkeit empfangen. Nach übereinstimmendem Urteil trugen sie das kleidsamste Lächeln der Saison."),
-        ("hop", "Bekanntmachung", ["Dieses Blatt ist unverkäuflich. Man bewahre es als Andenken auf, rahme es ein oder reiche es im Freundeskreis herum."]),
+        (
+            "bai",
+            "Die Ehrengäste erschienen pünktlich und wurden mit allgemeiner Herzlichkeit empfangen. Nach übereinstimmendem Urteil trugen sie das kleidsamste Lächeln der Saison.",
+        ),
+        (
+            "hop",
+            "Bekanntmachung",
+            ["Dieses Blatt ist unverkäuflich. Man bewahre es als Andenken auf, rahme es ein oder reiche es im Freundeskreis herum."],
+        ),
     ]
     vua_cot(d, bai, cot, rong_cot, k, [("tin", "Die Torte wird allgemein gelobt."), ("tin", "Beschwerden liegen nicht vor.")], ten="bài")
 
@@ -954,7 +1100,18 @@ def mau_roma(t: Trang):
     y += 50
     tit = "TUTTI IN PRIMA PAGINA!"
     y = sat_mep(d, y, tit, vua_khit(d, tit, lambda co: F(BODONI, co, 900, 96), RONG, 220)) + 26
-    y = doan_giua(d, y, "Sorrisi mai visti alla festa dell'anno: il fotografo scatta, la sala applaude, la tipografia si ferma", F(BODONII, 36, 500, 40), 46, LE + 60, PHAI - 60) + 10
+    y = (
+        doan_giua(
+            d,
+            y,
+            "Sorrisi mai visti alla festa dell'anno: il fotografo scatta, la sala applaude, la tipografia si ferma",
+            F(BODONII, 36, 500, 40),
+            46,
+            LE + 60,
+            PHAI - 60,
+        )
+        + 10
+    )
     y = ke_doi(d, y, 2, 2) + 20
 
     khe = 30
@@ -962,16 +1119,41 @@ def mau_roma(t: Trang):
     rong_anh = 3 * rong_cot + 2 * khe
     o_anh = (LE, y + 6, rong_anh, round(rong_anh / 1.5) + THEM)
     khung_anh(d, o_anh)
-    y_duoi = doan_giua(d, y + o_anh[3] + 22, "Gli ospiti d'onore ripresi dal nostro fotografo. Interrogati, non hanno voluto commentare: hanno soltanto sorriso.", F(OSI, 24), 31, LE, LE + rong_anh) + 4
+    y_duoi = (
+        doan_giua(
+            d,
+            y + o_anh[3] + 22,
+            "Gli ospiti d'onore ripresi dal nostro fotografo. Interrogati, non hanno voluto commentare: hanno soltanto sorriso.",
+            F(OSI, 24),
+            31,
+            LE,
+            LE + rong_anh,
+        )
+        + 4
+    )
 
     def k(s):
-        return kieu(s, (BODONI, 28, 800, 30), (OS, 24), (BODONI, 34, 900, 40), (OSB, 24), tit_kieu="hai", tit_gian=1, hop_khung="dam", hop_gian=4, hop_giua=True)
+        return kieu(
+            s,
+            (BODONI, 28, 800, 30),
+            (OS, 24),
+            (BODONI, 34, 900, 40),
+            (OSB, 24),
+            tit_kieu="hai",
+            tit_gian=1,
+            hop_khung="dam",
+            hop_gian=4,
+            hop_giua=True,
+        )
 
     x4 = LE + rong_anh + khe
     ben = [
         ("hop", "ULTIMA ORA", ["Si balla ancora.", "Nessuno vuole andare a casa."]),
         ("tit", "IL FOTOGRAFO RACCONTA"),
-        ("bai", "«In tanti anni di mestiere non mi era mai capitato», dichiara il nostro fotografo. «Sono arrivati davanti all'obiettivo, hanno sorriso, e la sala si è illuminata. Ho scattato una volta sola: era già perfetta.»"),
+        (
+            "bai",
+            "«In tanti anni di mestiere non mi era mai capitato», dichiara il nostro fotografo. «Sono arrivati davanti all'obiettivo, hanno sorriso, e la sala si è illuminata. Ho scattato una volta sola: era già perfetta.»",
+        ),
     ]
     vua_cot(d, ben, [(x4, y, y_duoi)], rong_cot, k, [("tin", "Il servizio continua in sala.")], lon=lon_canh_anh(), ten="cột bên")
 
@@ -981,11 +1163,20 @@ def mau_roma(t: Trang):
     ke_cot(d, cot, khe)
     bai = [
         ("tit", "LA CRONACA"),
-        ("bai", "Roma, stasera. La festa era al culmine quando gli invitati ritratti qui sopra si sono presentati davanti alla macchina fotografica. I presenti assicurano di non aver mai visto sorrisi così belli, e la nostra redazione, vista la fotografia, ha deciso all'unanimità di fermare le rotative per metterla in prima pagina."),
+        (
+            "bai",
+            "Roma, stasera. La festa era al culmine quando gli invitati ritratti qui sopra si sono presentati davanti alla macchina fotografica. I presenti assicurano di non aver mai visto sorrisi così belli, e la nostra redazione, vista la fotografia, ha deciso all'unanimità di fermare le rotative per metterla in prima pagina.",
+        ),
         ("tit", "PARLANO I TESTIMONI"),
-        ("bai", "Un signore che si trovava lì vicino giura di non aver mai visto persone tanto fotogeniche. Una signora rivela il segreto: basta mettersi accanto a chi si vuol bene, guardare l'obiettivo e pensare a una cosa allegra."),
+        (
+            "bai",
+            "Un signore che si trovava lì vicino giura di non aver mai visto persone tanto fotogeniche. Una signora rivela il segreto: basta mettersi accanto a chi si vuol bene, guardare l'obiettivo e pensare a una cosa allegra.",
+        ),
         ("tit", "IL TEMPO"),
-        ("bai", "Sereno su tutta la sala. In serata piogge di auguri, venti leggeri dal buffet. Nottata con risate diffuse e canti isolati. Temperatura dell'affetto in ulteriore aumento."),
+        (
+            "bai",
+            "Sereno su tutta la sala. In serata piogge di auguri, venti leggeri dal buffet. Nottata con risate diffuse e canti isolati. Temperatura dell'affetto in ulteriore aumento.",
+        ),
         ("tit", "IN BREVE"),
         ("tin", "Il buffet comunica che c'è ancora da mangiare: non fate complimenti."),
         ("tin", "L'orchestra promette un altro pezzo se gli applausi saranno abbastanza forti."),
@@ -1053,7 +1244,10 @@ def mau_moskva(t: Trang):
         sat_mep(lop, yb + (cao - cao_net(d, chu, f)) // 2, chu, f, 0, xb, PHAI, fill=0)
         yb += cao + 14
     y = ay + ah + 58
-    y = doan_giua(d, y, "Наш фотограф застал гостей в разгар праздника. От комментариев они отказались — только улыбались.", F(PTI, 25), 33, x0, PHAI) + 10
+    y = (
+        doan_giua(d, y, "Наш фотограф застал гостей в разгар праздника. От комментариев они отказались — только улыбались.", F(PTI, 25), 33, x0, PHAI)
+        + 10
+    )
     y = ke(d, y, 6, x0) + 20
 
     day = H - 110
@@ -1067,11 +1261,20 @@ def mau_moskva(t: Trang):
 
     bai = [
         ("tit", "С МЕСТА СОБЫТИЙ"),
-        ("bai", "Москва, сегодня вечером. В самый разгар праздника гости, которых вы видите на снимке, подошли к фотоаппарату — и в зале сразу стало светлее. Очевидцы уверяют, что таких улыбок здесь не видели давно. Наш фотограф успел нажать на спуск всего один раз, и этого хватило: снимок немедленно отправили на первую полосу."),
+        (
+            "bai",
+            "Москва, сегодня вечером. В самый разгар праздника гости, которых вы видите на снимке, подошли к фотоаппарату — и в зале сразу стало светлее. Очевидцы уверяют, что таких улыбок здесь не видели давно. Наш фотограф успел нажать на спуск всего один раз, и этого хватило: снимок немедленно отправили на первую полосу.",
+        ),
         ("tit", "ГОВОРЯТ ОЧЕВИДЦЫ"),
-        ("bai", "«Я бывал на многих праздниках, но чтобы люди так хорошо получались на карточке — впервые», — заявил гость, стоявший рядом. Секрет, по его словам, прост: встаньте рядом с тем, кто вам дорог, смотрите прямо в объектив и думайте о хорошем."),
+        (
+            "bai",
+            "«Я бывал на многих праздниках, но чтобы люди так хорошо получались на карточке — впервые», — заявил гость, стоявший рядом. Секрет, по его словам, прост: встаньте рядом с тем, кто вам дорог, смотрите прямо в объектив и думайте о хорошем.",
+        ),
         ("tit", "ПРОГНОЗ ПОГОДЫ"),
-        ("bai", "В зале ясно. К вечеру ожидаются осадки в виде поздравлений, ветер слабый, со стороны стола. Ночью местами смех, возможны песни. Температура дружбы продолжает расти."),
+        (
+            "bai",
+            "В зале ясно. К вечеру ожидаются осадки в виде поздравлений, ветер слабый, со стороны стола. Ночью местами смех, возможны песни. Температура дружбы продолжает расти.",
+        ),
         ("tit", "КОРОТКО"),
         ("tin", "Стол сообщает: угощения ещё много, не стесняйтесь."),
         ("tin", "Оркестр обещает сыграть ещё, если хлопать как следует."),
@@ -1123,12 +1326,25 @@ def mau_tokyo(t: Trang):
     ke(d, y + cao_tang + 14, 1)
 
     def k(s):
-        return {"bai": F(MINCHO, round(27 * s)), "o": round(29 * s), "hang": round(45 * s), "tit": F(MINCHOB, round(48 * s)), "tit_o": round(51 * s), "tit_hang": round(66 * s)}
+        return {
+            "bai": F(MINCHO, round(27 * s)),
+            "o": round(29 * s),
+            "hang": round(45 * s),
+            "tit": F(MINCHOB, round(48 * s)),
+            "tit_o": round(51 * s),
+            "tit_hang": round(66 * s),
+        }
 
     bai = [
         ("tit", "満場の笑顔に|写真班も驚く"),
-        ("bai", "本日の祝宴がいよいよ佳境に入った頃、写真に見える方々がそろって写真機の前に進み出た。その瞬間、会場はぱっと明るくなり、居合わせた人々は思わず拍手を送ったという。"),
-        ("bai", "本紙写真班は「長年この仕事をしているが、これほど楽に良い写真が撮れたことはない」と語っている。撮影はただ一度。その一枚がただちに本紙一面を飾ることとなった。"),
+        (
+            "bai",
+            "本日の祝宴がいよいよ佳境に入った頃、写真に見える方々がそろって写真機の前に進み出た。その瞬間、会場はぱっと明るくなり、居合わせた人々は思わず拍手を送ったという。",
+        ),
+        (
+            "bai",
+            "本紙写真班は「長年この仕事をしているが、これほど楽に良い写真が撮れたことはない」と語っている。撮影はただ一度。その一枚がただちに本紙一面を飾ることとなった。",
+        ),
         ("gach",),
         ("tit", "目撃者は語る"),
         ("bai", "近くにいた来賓の一人は「数々の宴に出たが、これほど写真映えのする人たちは初めてだ」と断言した。"),
@@ -1176,7 +1392,10 @@ def mau_shanghai(t: Trang):
         s.text((W // 2 + (i - 0.5) * 320, y + cao_dau // 2), ky_tu, font=f_ten, anchor="mm", fill=255)
     for cx in (W // 2 - 400, W // 2, W // 2 + 400):
         hinh_thoi(s, cx, y + cao_dau // 2, 16)
-    for x0, dong in ((PHAI - 190, [("恭賀嘉賓", F(TC, 44, 900), 50), ("歡樂特刊", F(TC, 34, 500), 40)]), (LE, [("每份售價", F(TC, 34, 500), 40), ("笑容一個", F(TC, 44, 900), 50)])):
+    for x0, dong in (
+        (PHAI - 190, [("恭賀嘉賓", F(TC, 44, 900), 50), ("歡樂特刊", F(TC, 34, 500), 40)]),
+        (LE, [("每份售價", F(TC, 34, 500), 40), ("笑容一個", F(TC, 44, 900), 50)]),
+    ):
         hop_doc(d, (x0, y, x0 + 190, y + cao_dau), dong)
     y += cao_dau + 18
     y = ke_doi(d, y, 6, 2) + 8
@@ -1207,7 +1426,14 @@ def mau_shanghai(t: Trang):
     ke(d, y + cao_tang + 14, 1)
 
     def k(s_):
-        return {"bai": F(TC, round(30 * s_), 500), "o": round(33 * s_), "hang": round(50 * s_), "tit": F(TC, round(52 * s_), 900), "tit_o": round(56 * s_), "tit_hang": round(72 * s_)}
+        return {
+            "bai": F(TC, round(30 * s_), 500),
+            "o": round(33 * s_),
+            "hang": round(50 * s_),
+            "tit": F(TC, round(52 * s_), 900),
+            "tit_o": round(56 * s_),
+            "tit_hang": round(72 * s_),
+        }
 
     bai = [
         ("tit", "盛會空前|笑顏滿堂"),
@@ -1298,7 +1524,10 @@ def mau_mientay(t: Trang):
 
     bai = [
         ("tit", "DESCRIPTION"),
-        ("bai", "Last seen grinning from ear to ear in front of the camera. Considered charming and powerful photogenic. Approach with a compliment."),
+        (
+            "bai",
+            "Last seen grinning from ear to ear in front of the camera. Considered charming and powerful photogenic. Approach with a compliment.",
+        ),
         ("tit", "TOWN NEWS"),
         ("tin", "The cook reports the grub is holding out. Folks are told not to be shy."),
         ("tin", "The band swears to play one more tune if the hollering is loud enough."),
@@ -1381,7 +1610,9 @@ def xem_thu(anh_khach: Path, slug, o_anh, ngay_):
     nen = Image.new("RGBA", mat.size, (255, 255, 255, 255))
     nen.paste(ImageOps.fit(ImageOps.grayscale(Image.open(anh_khach)).convert("RGBA"), (w, h)), (x, y))
     nen.paste(mat, mask=mat)
-    ImageDraw.Draw(nen).text((ngay_["pos_x"], ngay_["pos_y"]), ngay_["text"].format(date="28/12/2026"), font=F(ngay_["font"], ngay_["font_size"]), fill=(40, 32, 28))
+    ImageDraw.Draw(nen).text(
+        (ngay_["pos_x"], ngay_["pos_y"]), ngay_["text"].format(date="28/12/2026"), font=F(ngay_["font"], ngay_["font_size"]), fill=(40, 32, 28)
+    )
     nen.convert("RGB").save(RA / f"xem-thu-{slug}.jpg", quality=88)
 
 
@@ -1410,8 +1641,17 @@ def main():
         kq = ham(t)
         for hau_to, giay_cu in (("giay-cu", True),) if holobox else (("giay-cu", True), ("in-an", False)):
             to_mau(t, kq["o_anh"], giay_cu, mau_giay, mau_muc, mau_son, hat).save(RA / f"{slug}{duoi}-{hau_to}.png")
+        # bản nhỏ cho màn hình khách và bản xem thử Holobox
+        nho = Image.open(RA / f"{slug}{duoi}-giay-cu.png")
+        rong_nho, tep_nho = (1080, RA / "hop-nho" / f"{slug}.webp") if holobox else (827, RA / "nho" / f"{slug}.png")
+        tep_nho.parent.mkdir(exist_ok=True)
+        nho = nho.resize((rong_nho, round(rong_nho * H / W)), Image.Resampling.LANCZOS)
+        if holobox:
+            nho.save(tep_nho, quality=86)
+        else:
+            nho.save(tep_nho, optimize=True)
         x, y, w, h = kq["o_anh"]
-        ngay_ = {**kq["ngay"], "font": f"userdata/newspaper/fonts/{kq['ngay']['font']}", "color": "#%02x%02x%02x" % mau_muc}
+        ngay_ = {**kq["ngay"], "font": f"userdata/newspaper/fonts/{kq['ngay']['font']}", "color": "#{:02x}{:02x}{:02x}".format(*mau_muc)}
         danh_sach[slug] = {
             "slug": slug,
             "id": ma,
