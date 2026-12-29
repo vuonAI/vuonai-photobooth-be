@@ -5,7 +5,17 @@ name: tests
 # after all jobs finished, coverage is uploaded as described here
 # https://about.codecov.io/blog/uploading-code-coverage-in-a-separate-job-on-github-actions/
 
-on: [push, pull_request]
+# a branch with a pull request would run everything twice if every push counted.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# a new commit in a pull request makes the running checks of the previous one obsolete. Commits on main are all checked.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -43,14 +53,16 @@ jobs:
           enable-cache: true
       - name: Install system apt dependencies
         run: |
-          sudo apt update
-          sudo apt -y install libturbojpeg0 python3-pip libgl1 git libcap-dev ffmpeg rclone libportaudio2
+          sudo apt-get update
+          sudo apt-get -y install --no-install-recommends libturbojpeg0 python3-pip libgl1 git libcap-dev ffmpeg rclone libportaudio2
       - name: install the project
         run: |
           uv sync --all-extras --dev
       - name: Run pytest
+        env:
+          BAO_XUA_CONG: "0" # any free port, the test groups run at the same time
         run: |
-          uv run pytest --basetemp=./tests_tmp/ -v ./src/tests/tests --cov-report=term --cov-report=xml:coverage.xml --cov
+          uv run python .github/run_tests.py
       - name: output php logs
         if: always()
         run: |
@@ -59,7 +71,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: coverage-hosted-linux-${{ matrix.python-version }}
-          path: coverage.xml
+          path: coverage-*.xml
 
   tests-hosted-windows:
     runs-on: windows-latest
@@ -82,12 +94,13 @@ jobs:
         env:
           COLUMNS: "120" # fix an issue with python 3.14 and latest windows when logging from pynng callback
           LINES: "40"
+          BAO_XUA_CONG: "0" # any free port, the test groups run at the same time
         run: |
-          uv run pytest --basetemp=./tests_tmp/ -v ./src/tests/tests --cov-report=term --cov-report=xml:coverage.xml --cov
+          uv run python .github/run_tests.py
       - uses: actions/upload-artifact@v7
         with:
           name: coverage-hosted-windows-${{ matrix.python-version }}
-          path: coverage.xml
+          path: coverage-*.xml
 
   # disable testing on mac again - no runners avail
   # tests-hosted-macos:
