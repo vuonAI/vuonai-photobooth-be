@@ -12,6 +12,7 @@ from ...services.config.file_suggestions import FONT_SUFFIXES, IMAGE_SUFFIXES
 from ...services.config.groups.cameras import BACKEND_TYPES
 from ...utils.enumerate import rclone_remotes, serial_ports
 from ...utils.helper import filenames_sanitize
+from ...utils.printer import list_printers
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/enumerate", tags=["admin", "enumerate"])
@@ -20,6 +21,11 @@ router = APIRouter(prefix="/enumerate", tags=["admin", "enumerate"])
 @router.get("/serialports")
 def api_get_serial_ports() -> list[str]:
     return serial_ports()
+
+
+@router.get("/printers")
+def api_get_printers() -> list[str]:
+    return list_printers()
 
 
 @router.get("/cameras/{backend_type}")

@@ -14,17 +14,20 @@ are shown:
 - **Replicate** — cloud inference using a Replicate API token.
 - **fal.ai** — cloud inference using a fal.ai API key.
 - **Runware** — cloud inference using a Runware API key.
+- **9Router** — your own [9Router](https://github.com/decolua/9router) server and one
+  of its API keys. It decides which cloud service receives the image.
 - **ComfyUI** — local inference using a ComfyUI API server and an API-format
   workflow.
 
 Independent of the provider, select the model in **Common > Model**. The
 models are predefined by the plugin and are not configurable:
 
-| Model | Replicate | fal.ai | Runware | Reference images |
-|---|---|---|---|---|
-| **FLUX.1 Kontext Pro** | `black-forest-labs/flux-kontext-pro` | `fal-ai/flux-pro/kontext` | `bfl:3@1` | no |
-| **Nano Banana** (default) | `google/nano-banana` | `fal-ai/nano-banana/edit` | `google:nano-banana@2.1` | yes |
-| **FLUX.2 [klein] 9B KV** | — | — | `runware:400@6` | yes |
+| Model | Replicate | fal.ai | Runware | 9Router | Reference images |
+|---|---|---|---|---|---|
+| **FLUX.1 Kontext Pro** | `black-forest-labs/flux-kontext-pro` | `fal-ai/flux-pro/kontext` | `bfl:3@1` | — | no |
+| **Nano Banana** (default) | `google/nano-banana` | `fal-ai/nano-banana/edit` | `google:nano-banana@2.1` | — | yes |
+| **FLUX.2 [klein] 9B KV** | — | — | `runware:400@6` | — | yes |
+| **GPT Image 2.6 Sunburst** | — | — | — | `cx/gpt-image-2.6-sunburst` | yes |
 
 Runware does not offer the original Nano Banana, so its successor Nano Banana
 2.1 is used there. FLUX.2 [klein] 9B KV is only available on Runware; selecting

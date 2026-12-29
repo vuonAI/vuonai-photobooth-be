@@ -11,6 +11,7 @@ from photobooth.routers.api_admin import enumerate as api
 from photobooth.services import backends
 from photobooth.services.camera.driver import DiscoveredCamera
 from photobooth.services.config.groups.cameras import BackendsPlatform, BaseModelCamera
+from photobooth.services.config.groups.share import ShareProcessing
 
 logger = logging.getLogger(name=None)
 
@@ -19,6 +20,17 @@ def test_admin_enumerate_serialports(client_authenticated: TestClient):
     response = client_authenticated.get("/admin/enumerate/serialports")
     assert response.status_code == 200
     assert len(response.json()) >= 0
+
+
+def test_printers_are_suggested(client_authenticated: TestClient, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(api, "list_printers", lambda: ["Canon G1010 series", "PDF"])
+    url = "/admin/enumerate/printers"
+
+    response = client_authenticated.get(url)
+
+    assert response.status_code == 200
+    assert response.json() == ["Canon G1010 series", "PDF"]
+    assert ShareProcessing.model_json_schema()["properties"]["printer_name"]["list_api"] == f"/api{url}"
 
 
 @pytest.mark.parametrize("backend", get_args(BackendsPlatform))

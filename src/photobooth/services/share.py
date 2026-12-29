@@ -22,7 +22,7 @@ from .sse import sse_service
 from .sse.sse_ import SseEventTranslateableFrontendNotification
 
 logger = logging.getLogger(__name__)
-TIMEOUT_PROCESS_RUN = 6  # command to print needs to complete within 6 seconds.
+TIMEOUT_PROCESS_RUN = 20  # seconds. Rendering a full page for a Windows printer driver alone takes about 5 seconds.
 MAX_SHARE_INPUT_LENGTH = 4096
 
 

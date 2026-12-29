@@ -7,6 +7,11 @@ một bộ lọc ảnh (nau, mau, dam). Màn hình khách xem trước bằng GE
 API bộ lọc của app chỉ nhận mã bộ lọc, không nhận chữ tự do. Tên khách và chủ đề của dòng tít vì thế đi qua một cổng
 riêng do plugin này mở ở 127.0.0.1:8001 (POST /khach); plugin nhớ khách đang đứng ở quầy và in dòng tít của họ lên
 mọi trang dựng sau đó, cho tới khi màn hình khách gửi tin xóa.
+
+Cùng cổng đó, POST /hoa-trang nhờ plugin AI Style Filter vẽ lại tấm ảnh của khách theo một kiểu trong hoa_trang.py.
+Kết quả là một ảnh mới trong thư viện, ảnh thật giữ nguyên, nên khách đổi qua lại và ghép báo như với mọi ảnh khác.
+Ở mục báo xưa, màn hình khách gọi bốn kiểu của tờ đang xem cho khách lựa, rồi xóa những ảnh khách không lấy.
+Ở mục ảnh Tết, một lần chụp gọi đủ sáu concept và giữ cả sáu ảnh dọc.
 """
 
 import json
@@ -15,13 +20,20 @@ import os
 import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import urlparse
+from uuid import UUID, uuid4
 
-from PIL import Image
+from PIL import Image, ImageOps
 
-from photobooth.plugins import hookimpl
+from photobooth import PATH_CAMERA_ORIGINAL, PATH_PROCESSED
+from photobooth.plugins import hookimpl, pm
 from photobooth.plugins.base_plugin import BaseFilter
+from photobooth.plugins.filter_ai_restyler.config import AiStyle
+from photobooth.plugins.filter_ai_restyler.filter_ai_restyler import FilterAiRestyler
+from photobooth.utils.helper import filename_str_time
 
+from .hoa_trang import KHO_ANH_TET, KIEU_ANH, KIEU_TET, KIEU_THEO_BAO
 from .trang_bao import BO_LOC, CAU_TIT, MayIn, viet_tit
 
 logger = logging.getLogger(__name__)
@@ -80,7 +92,8 @@ class BaoXua(BaseFilter):
             def do_POST(self):  # noqa: N802
                 if self._nguon_hop_le() is None:
                     return self._tra(403, {"loi": "nguồn không được phép"})
-                if urlparse(self.path).path != "/khach":
+                duong_dan = urlparse(self.path).path
+                if duong_dan not in ("/khach", "/hoa-trang"):
                     return self._tra(404, {"loi": "không có địa chỉ này"})
                 try:
                     dai = min(int(self.headers.get("Content-Length") or 0), 4096)
@@ -89,8 +102,21 @@ class BaoXua(BaseFilter):
                         raise ValueError("phải là một đối tượng JSON")
                 except ValueError as exc:
                     return self._tra(400, {"loi": f"tin gửi không đọc được: {exc}"})
+                if duong_dan == "/hoa-trang":
+                    return self._hoa_trang(tin.get("id"), tin.get("kieu"))
                 plugin.dat_khach(tin.get("ten"), tin.get("chu_de"))
                 self._tra(200, plugin.trang_thai())
+
+            def _hoa_trang(self, anh_id: object, ma_kieu: object) -> None:
+                kieu = KIEU_ANH.get(str(ma_kieu))
+                if not kieu:
+                    return self._tra(400, {"loi": "không có kiểu hóa trang này"})
+                try:
+                    moi = plugin.hoa_trang(UUID(str(anh_id)), kieu)
+                except Exception as exc:
+                    logger.error("báo xưa: không hóa trang được ảnh %s kiểu %s: %s", anh_id, kieu.id, exc)
+                    return self._tra(502, {"loi": "không hóa trang được ảnh này"})
+                self._tra(200, {"id": str(moi)})
 
         try:
             self._cong = ThreadingHTTPServer(("127.0.0.1", CONG), NhanKhach)
@@ -117,9 +143,50 @@ class BaoXua(BaseFilter):
         return {
             "khach": khach,
             "chu_de": list(CAU_TIT),
+            # các kiểu AI hóa trang của từng tờ báo, rỗng khi plugin AI đang tắt
+            "hoa_trang": {slug: [{"ma": kieu.id, "ten": kieu.name} for kieu in bo] for slug, bo in KIEU_THEO_BAO.items()} if self._ai() else {},
+            # các concept ảnh Tết, cũng rỗng khi plugin AI đang tắt
+            "tet": [{"ma": kieu.id, "ten": kieu.name} for kieu in KIEU_TET] if self._ai() else [],
             # dòng tít sẽ in trên từng tờ, để màn hình khách hiện cho khách đọc
             "tit": {slug: viet_tit(slug, khach.get("ten", ""), khach.get("chu_de", "")) for slug in self._may_in.mau},
         }
+
+    @staticmethod
+    def _ai() -> FilterAiRestyler | None:
+        ai = next((plugin for plugin in pm.get_plugins() if isinstance(plugin, FilterAiRestyler)), None)
+        return ai if ai and ai.mp_avail_filter() else None  # đang tắt thì không có bộ lọc nào
+
+    def hoa_trang(self, anh_id: UUID, kieu: AiStyle) -> UUID:
+        """Thêm vào thư viện bản AI hóa trang của một tấm ảnh và trả về mã của bản đó."""
+        # app nạp plugin trước khi dựng xong các dịch vụ, nên chỉ lấy chúng lúc dùng tới
+        from photobooth.container import container
+        from photobooth.database.models import Mediaitem
+        from photobooth.services.mediaprocessing.processes import process_phase1images
+
+        ai = self._ai()
+        if not ai:
+            raise RuntimeError("plugin AI Style Filter đang tắt")
+
+        kho = container.mediacollection_service
+        that = kho.get_item(anh_id)
+        with Image.open(kho.cache.get_cached_repr(item=that, dimension="full", processed=False).filepath) as anh:
+            anh = ImageOps.exif_transpose(anh).convert("RGB")
+            ket_qua = ai.do_filter(anh, kieu, size=KHO_ANH_TET if kieu in KIEU_TET else None)
+
+        tep = Path(PATH_CAMERA_ORIGINAL, f"{filename_str_time()}_{kieu.id}.jpg")
+        ket_qua.save(tep, quality=95)
+        moi = Mediaitem(
+            id=uuid4(),
+            job_identifier=uuid4(),
+            media_type="image",
+            captured_original=tep,
+            processed=Path(PATH_PROCESSED, tep.name),
+            pipeline_config=that.pipeline_config | {"image_filter": "original"},
+            show_in_gallery=that.show_in_gallery,
+        )
+        process_phase1images(tep, moi)
+        kho.add_item(moi)
+        return moi.id
 
     @hookimpl
     def mp_avail_filter(self) -> list[str]:

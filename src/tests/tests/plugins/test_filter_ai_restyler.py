@@ -18,6 +18,7 @@ from photobooth.plugins.filter_ai_restyler.config import (
     ComfyUIProviderConfig,
     FalProviderConfig,
     FilterAiRestylerConfig,
+    NineRouterProviderConfig,
     ReplicateProviderConfig,
     RunwareProviderConfig,
 )
@@ -317,13 +318,14 @@ def test_plugin_fixture_ignores_local_credentials(request: pytest.FixtureRequest
         (ReplicateProviderConfig(api_key=SecretStr("")), "Replicate API token is missing"),
         (FalProviderConfig(api_key=SecretStr("")), r"fal\.ai API key is missing"),
         (RunwareProviderConfig(api_key=SecretStr("")), "Runware API key is missing"),
+        (NineRouterProviderConfig(api_key=SecretStr("")), "9Router API key is missing"),
     ],
 )
 def test_missing_api_key_raises(
     plugin: FilterAiRestyler,
     image: Image.Image,
     monkeypatch: pytest.MonkeyPatch,
-    provider: ReplicateProviderConfig | FalProviderConfig | RunwareProviderConfig,
+    provider: ReplicateProviderConfig | FalProviderConfig | RunwareProviderConfig | NineRouterProviderConfig,
     message: str,
 ):
     def fail_request(*args, **kwargs):
@@ -450,13 +452,14 @@ def test_runware_flux_klein_references(plugin: FilterAiRestyler, image, httpserv
     [
         (ReplicateProviderConfig(api_key=SecretStr("token")), "not available on Replicate"),
         (FalProviderConfig(api_key=SecretStr("key")), r"not available on fal\.ai"),
+        (NineRouterProviderConfig(api_key=SecretStr("key")), "not available on 9Router"),
     ],
 )
 def test_model_not_available_on_provider(
     plugin: FilterAiRestyler,
     image,
     monkeypatch: pytest.MonkeyPatch,
-    provider: ReplicateProviderConfig | FalProviderConfig,
+    provider: ReplicateProviderConfig | FalProviderConfig | NineRouterProviderConfig,
     message: str,
 ):
     def fail_request(*args, **kwargs):
@@ -487,6 +490,55 @@ def test_runware_timeout(plugin: FilterAiRestyler, image, httpserver: HTTPServer
     httpserver.expect_request("/v1", method="POST").respond_with_handler(lambda request: _runware_result(request, "processing"))
 
     with pytest.raises(ProviderError, match="did not finish within"):
+        plugin.mp_filter_pipeline_step(image, "FilterAiRestyler.cartoon", preview=False)
+
+
+@pytest.mark.parametrize("path", ["/v1", "/v1/", "/v1/images/generations"])
+def test_9router(plugin: FilterAiRestyler, image, httpserver: HTTPServer, tmp_path: Path, input_jpegs: list[bytes], path: str):
+    plugin._config.provider = NineRouterProviderConfig(api_key=SecretStr("key"), base_url=HttpUrl(httpserver.url_for(path)))
+    plugin._config.common.model = "gpt-image-2.6-sunburst"
+    plugin._config.styles = [AiStyle(id="ref", name="Ref", prompt="a sticker", reference_images=[_reference(tmp_path)])]
+    httpserver.expect_request("/v1/images/generations", method="POST", headers={"Authorization": "Bearer key"}).respond_with_json(
+        {"data": [{"b64_json": base64.b64encode(_jpeg()).decode()}]}
+    )
+
+    result = plugin.mp_filter_pipeline_step(image, "FilterAiRestyler.ref", preview=False)
+
+    assert result and result.size == INPUT_SIZE
+    payload = httpserver.log[0][0].get_json()
+    assert payload["model"] == "cx/gpt-image-2.6-sunburst"
+    assert "a sticker" in payload["prompt"]
+    assert [base64.b64decode(uri.split(",", 1)[1]) for uri in payload["images"]] == input_jpegs
+
+
+def test_9router_output_size(plugin: FilterAiRestyler, image, httpserver: HTTPServer):
+    plugin._config.provider = NineRouterProviderConfig(api_key=SecretStr("key"), base_url=HttpUrl(httpserver.url_for("/v1")))
+    plugin._config.common.model = "gpt-image-2.6-sunburst"
+    httpserver.expect_request("/v1/images/generations").respond_with_json({"data": [{"b64_json": base64.b64encode(_jpeg()).decode()}]})
+    style = plugin._config.get_style("cartoon")
+
+    assert plugin.do_filter(image, style).size == INPUT_SIZE
+    assert plugin.do_filter(image, style, size=(1024, 1536)).size == (1024, 1536)
+
+    # the size is part of the request and of the cache key
+    payloads = [request.get_json() for request, _ in httpserver.log]
+    assert [payload.get("size") for payload in payloads] == [None, "1024x1536"]
+
+
+@pytest.mark.parametrize(
+    ("response", "message"),
+    [
+        (Response("no credentials", status=401), "9Router request failed with status 401: no credentials"),
+        (Response(json.dumps({"data": []}), content_type="application/json"), "unexpected 9Router response"),
+        (Response("<html>", content_type="text/html"), "unexpected 9Router response"),
+    ],
+)
+def test_9router_error(plugin: FilterAiRestyler, image, httpserver: HTTPServer, response: Response, message: str):
+    plugin._config.provider = NineRouterProviderConfig(api_key=SecretStr("key"), base_url=HttpUrl(httpserver.url_for("/v1")))
+    plugin._config.common.model = "gpt-image-2.6-sunburst"
+    httpserver.expect_request("/v1/images/generations").respond_with_response(response)
+
+    with pytest.raises(ProviderError, match=message):
         plugin.mp_filter_pipeline_step(image, "FilterAiRestyler.cartoon", preview=False)
 
 
@@ -586,7 +638,7 @@ def test_default_prompts_are_self_contained(plugin: FilterAiRestyler):
 
 def test_models(plugin: FilterAiRestyler):
     assert plugin._config.common.model == "nano-banana"
-    assert set(MODELS) == {"flux-kontext-pro", "nano-banana", "flux-2-klein-9b-kv"}
+    assert set(MODELS) == {"flux-kontext-pro", "nano-banana", "flux-2-klein-9b-kv", "gpt-image-2.6-sunburst"}
     assert all(model_id == model.id for model_id, model in MODELS.items())
     assert not MODELS["flux-kontext-pro"].supports_reference_images
     assert MODELS["nano-banana"].supports_reference_images and MODELS["nano-banana"].reference_prompt
@@ -594,6 +646,7 @@ def test_models(plugin: FilterAiRestyler):
     klein = MODELS["flux-2-klein-9b-kv"]
     assert klein.replicate is None and klein.fal is None
     assert klein.supports_reference_images and klein.reference_prompt
+    assert MODELS["gpt-image-2.6-sunburst"].supports_reference_images and MODELS["gpt-image-2.6-sunburst"].reference_prompt
 
 
 def test_model_selection_is_limited():
@@ -601,7 +654,12 @@ def test_model_selection_is_limited():
         FilterAiRestylerConfig(common={"model": "some-other-model"})
 
     schema = FilterAiRestylerConfig.model_json_schema()
-    assert schema["$defs"]["Common"]["properties"]["model"]["enum"] == ["flux-kontext-pro", "nano-banana", "flux-2-klein-9b-kv"]
+    assert schema["$defs"]["Common"]["properties"]["model"]["enum"] == [
+        "flux-kontext-pro",
+        "nano-banana",
+        "flux-2-klein-9b-kv",
+        "gpt-image-2.6-sunburst",
+    ]
     assert "models" not in schema["properties"]
 
 

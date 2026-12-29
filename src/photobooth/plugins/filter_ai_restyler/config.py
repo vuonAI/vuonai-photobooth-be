@@ -44,7 +44,7 @@ class AiStyle(BaseModel):
         default=[],
         max_length=MAX_REFERENCE_IMAGES,
         description=f"Optional style reference images (up to {MAX_REFERENCE_IMAGES}, jpg, png or webp) sent along with the photo, "
-        "so the model can copy their look. On Replicate, fal.ai and Runware this needs a model that supports reference images (Nano Banana, FLUX.2 [klein] 9B KV). "
+        "so the model can copy their look. On Replicate, fal.ai and Runware this needs a model that supports reference images (Nano Banana, FLUX.2 [klein] 9B KV). 9Router always supports them. "
         "ComfyUI workflows receive them at the placeholders {{reference_1}} to {{reference_3}}.",
     )
     negative_prompt: str = Field(
@@ -95,6 +95,14 @@ class RunwareProviderConfig(_ApiKeyProviderConfig):
     base_url: HttpUrl = Field(title="Base URL", default=HttpUrl("https://api.runware.ai/v1"), description="Runware API endpoint.")
 
 
+class NineRouterProviderConfig(_ApiKeyProviderConfig):
+    model_config = ConfigDict(title="9Router")
+    provider_type: Literal["9router"] = "9router"
+
+    base_url: HttpUrl = Field(title="Base URL", default=HttpUrl("http://localhost:20128/v1"), description="Address of your 9Router server.")
+    timeout: PositiveFloat = Field(default=120.0, description="Maximum time in seconds to wait for a result.")
+
+
 class ComfyUIProviderConfig(BaseModel):
     model_config = ConfigDict(title="ComfyUI (local)")
     provider_type: Literal["comfyui"] = "comfyui"
@@ -115,7 +123,7 @@ class ComfyUIProviderConfig(BaseModel):
         return contextual_serializer_password(value, info)
 
 
-ProviderConfig = ReplicateProviderConfig | FalProviderConfig | RunwareProviderConfig | ComfyUIProviderConfig
+ProviderConfig = ReplicateProviderConfig | FalProviderConfig | RunwareProviderConfig | NineRouterProviderConfig | ComfyUIProviderConfig
 
 
 # shared sentences of the default prompts. Every style prompt is complete on its own, so each style can be tuned independently.
@@ -371,7 +379,7 @@ class Common(BaseModel):
     )
     model: ModelId = Field(
         default="nano-banana",
-        description="Model used to restyle images. FLUX.1 Kontext Pro is fast and preserves people well, Nano Banana also supports style reference images (on Runware, Nano Banana 2.1 is used). FLUX.2 [klein] 9B KV is only available on Runware, is very fast and low-cost, and supports style reference images. On ComfyUI the workflow defines the model, the selection only changes the prompt additions.",
+        description="Model used to restyle images. FLUX.1 Kontext Pro is fast and preserves people well, Nano Banana also supports style reference images (on Runware, Nano Banana 2.1 is used). FLUX.2 [klein] 9B KV is only available on Runware, is very fast and low-cost, and supports style reference images. GPT Image 2.6 Sunburst is only available on 9Router, is slower, very detailed and supports style reference images. On ComfyUI the workflow defines the model, the selection only changes the prompt additions.",
     )
     max_input_size: PositiveInt = Field(
         default=1024,

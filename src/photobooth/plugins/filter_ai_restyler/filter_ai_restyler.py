@@ -108,17 +108,20 @@ class FilterAiRestyler(BaseFilter[FilterAiRestylerConfig]):
 
         return image.copy()
 
-    def do_filter(self, image: Image.Image, style: AiStyle) -> Image.Image:
+    def do_filter(self, image: Image.Image, style: AiStyle, size: tuple[int, int] | None = None) -> Image.Image:
+        """size: (width, height) of the result, by default the size of the image"""
         model = MODELS[self._config.common.model]
         provider = create_provider(self._config.provider, model)
+        provider.output_size = size
         prompt = self.build_prompt(style, model)
 
         input_jpeg = self._encode_input(image)
         reference_jpegs = [self._load_reference(path) for path in style.reference_images]
 
-        cache_key = hashlib.sha256(
-            b"\0".join([input_jpeg, *reference_jpegs, prompt.encode(), style.negative_prompt.encode(), provider.cache_identifier.encode()])
-        ).hexdigest()
+        key_parts = [input_jpeg, *reference_jpegs, prompt.encode(), style.negative_prompt.encode(), provider.cache_identifier.encode()]
+        if size:
+            key_parts.append(repr(size).encode())
+        cache_key = hashlib.sha256(b"\0".join(key_parts)).hexdigest()
 
         result = self._cache_get(cache_key)
         if result is not None:
@@ -139,10 +142,10 @@ class FilterAiRestyler(BaseFilter[FilterAiRestylerConfig]):
             logger.info(f"AI style {style.id} applied by {model.name} on {self._config.provider.provider_type} in {self._stats_last_duration:.1f}s")
             self._cache_put(cache_key, result)
 
-        # the result needs to match the original size so frames, collages and other pipeline steps still fit.
-        filtered_image = ImageOps.fit(result.convert("RGB"), image.size, Image.Resampling.BICUBIC)
+        # without an explicit size the result needs to match the original size so frames, collages and other pipeline steps still fit.
+        filtered_image = ImageOps.fit(result.convert("RGB"), size or image.size, Image.Resampling.BICUBIC)
 
-        if image.mode == "RGBA":
+        if image.mode == "RGBA" and filtered_image.size == image.size:
             filtered_image.putalpha(image.getchannel("A"))
 
         return filtered_image
