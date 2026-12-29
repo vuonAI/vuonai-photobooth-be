@@ -59,6 +59,7 @@ class ShareProcessing(BaseModel):
     printer_name: str = Field(
         default="PDF",
         description="If the command prints to a real printer, you can set its name here and it is available as {printer_name} in the share command. This also lets the app check whether the printer is idle before printing.",
+        json_schema_extra={"list_api": "/api/admin/enumerate/printers"},
     )
     check_if_printer_is_idle: bool = Field(
         title="Check Printer Status",

@@ -1,8 +1,11 @@
+import logging
 import subprocess
 import sys
 import time
 from dataclasses import dataclass
 from enum import StrEnum
+
+logger = logging.getLogger(__name__)
 
 
 class PrinterStatus(StrEnum):
@@ -104,6 +107,29 @@ def get_printer_status(printer_name):
         return get_printer_status_linux(printer_name)
 
     raise OSError(f"System '{sys.platform}' not supported.")
+
+
+def list_printers_linux() -> list[str]:
+    # -e prints only the names, one per line, so there is nothing localized to parse.
+    return subprocess.check_output(["lpstat", "-e"], text=True, timeout=5).split()
+
+
+def list_printers_windows() -> list[str]:
+    import win32print  # ty: ignore[import-not-found]
+
+    flags = win32print.PRINTER_ENUM_LOCAL | win32print.PRINTER_ENUM_CONNECTIONS
+    return [printer["pPrinterName"] for printer in win32print.EnumPrinters(flags, None, 4)]
+
+
+def list_printers() -> list[str]:
+    """Names of the installed printers. Empty if there are none or the system has no printing support."""
+    try:
+        printers = list_printers_windows() if sys.platform == "win32" else list_printers_linux()
+    except Exception as exc:
+        logger.warning(f"could not list printers: {exc}")
+        return []
+
+    return sorted(printers, key=str.lower)
 
 
 # -------------------------
