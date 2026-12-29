@@ -24,7 +24,7 @@ from ..util import running_session, wait_until
 
 logger = logging.getLogger(name=None)
 
-PORTS = (5560, 5570)
+PORTS = (5560, 5590)  # each node uses four ports. Rclone, which other tests start at the same time, uses 5572 to 5574.
 
 
 @pytest.fixture(autouse=True)

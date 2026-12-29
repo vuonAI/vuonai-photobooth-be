@@ -4,6 +4,7 @@ Most tests wait for timeouts and fake devices instead of using the CPU, so the g
 reads and writes config, media and database relative to the working directory, so every group runs in its own git worktree.
 """
 
+import os
 import shutil
 import subprocess
 import sys
@@ -25,8 +26,10 @@ def start(name: str, args: list[str]) -> tuple[subprocess.Popen, Path]:
     folder = ROOT.parent / f"tests-{name}"
     subprocess.run(["git", "worktree", "add", "--quiet", "--detach", str(folder)], check=True)
     cmd = [sys.executable, "-m", "pytest", "--basetemp=./tests_tmp/", "-v", *args, "--cov-report=term", "--cov-report=xml:coverage.xml", "--cov"]
+    # Python started by a test would otherwise import the app installed from ROOT.
+    env = os.environ | {"PYTHONPATH": str(folder / "src")}
     with open(folder / "pytest.log", "wb") as log:
-        return subprocess.Popen(cmd, cwd=folder, stdout=log, stderr=subprocess.STDOUT), folder
+        return subprocess.Popen(cmd, cwd=folder, env=env, stdout=log, stderr=subprocess.STDOUT), folder
 
 
 def main() -> int:
@@ -43,7 +46,9 @@ def main() -> int:
         if code:
             failed = True
             summary.append(f"::error::tests of the group {name} failed with exit code {code}")
-        summary += [f"{name}: {line}" for line in lines if line.startswith(("FAILED ", "ERROR ")) or (line.startswith("=") and " in " in line)]
+        summary += [
+            f"{name}: {line}" for line in lines if line.startswith((f"FAILED {TESTS}", f"ERROR {TESTS}")) or (line.startswith("=") and " in " in line)
+        ]
         if (folder / "coverage.xml").is_file():
             shutil.copy(folder / "coverage.xml", ROOT / f"coverage-{name}.xml")
 
