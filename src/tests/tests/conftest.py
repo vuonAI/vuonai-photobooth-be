@@ -20,6 +20,12 @@ Device.pin_factory = MockFactory()
 
 
 @pytest.fixture(scope="session")
+def httpserver_listen_address() -> tuple[str, int]:
+    """Windows tries IPv6 first for the default "localhost", which takes 2 seconds per request."""
+    return ("127.0.0.1", 0)
+
+
+@pytest.fixture(scope="session")
 def client() -> Generator[TestClient, None, None]:
     with TestClient(app=app, base_url="http://test/api/") as client:
         if not container.is_started():

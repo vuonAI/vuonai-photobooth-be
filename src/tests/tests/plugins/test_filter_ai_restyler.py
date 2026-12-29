@@ -486,7 +486,8 @@ def test_runware_error(plugin: FilterAiRestyler, image, httpserver: HTTPServer):
 def test_runware_timeout(plugin: FilterAiRestyler, image, httpserver: HTTPServer, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr("photobooth.plugins.filter_ai_restyler.providers.runware.POLL_INTERVAL", 0.01)
     _use_runware(plugin, httpserver, "nano-banana")
-    cast(RunwareProviderConfig, plugin._config.provider).timeout = 0.05
+    # also the timeout of each request, a busy machine needs more than a few milliseconds to answer.
+    cast(RunwareProviderConfig, plugin._config.provider).timeout = 1
     httpserver.expect_request("/v1", method="POST").respond_with_handler(lambda request: _runware_result(request, "processing"))
 
     with pytest.raises(ProviderError, match="did not finish within"):
