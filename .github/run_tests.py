@@ -4,6 +4,7 @@ Most tests wait for timeouts and fake devices instead of using the CPU, so the g
 reads and writes config, media and database relative to the working directory, so every group runs in its own git worktree.
 """
 
+import io
 import os
 import shutil
 import subprocess
@@ -57,5 +58,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")  # ty: ignore[unresolved-attribute]
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(encoding="utf-8")  # the logs contain more than the default encoding of Windows can print
     sys.exit(main())
