@@ -2,8 +2,17 @@ name: lint
 permissions:
   contents: read
   
-on: 
-  [push, pull_request]
+# a branch with a pull request would run everything twice if every push counted.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# a new commit in a pull request makes the running checks of the previous one obsolete. Commits on main are all checked.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 
 
 jobs:
