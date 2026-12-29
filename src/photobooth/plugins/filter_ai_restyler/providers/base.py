@@ -52,6 +52,9 @@ def load_image_from_uri(uri: str, timeout: float, session: requests.Session | No
 
 
 class BaseProvider(ABC):
+    output_size: tuple[int, int] | None = None
+    """(width, height) to request if the provider lets the caller choose. Otherwise the result has the aspect ratio of the input."""
+
     @property
     @abstractmethod
     def cache_identifier(self) -> str:

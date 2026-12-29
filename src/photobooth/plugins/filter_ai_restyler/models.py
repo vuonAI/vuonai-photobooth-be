@@ -8,7 +8,7 @@ prompt additions of the selected model apply there.
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-ModelId = Literal["flux-kontext-pro", "nano-banana", "flux-2-klein-9b-kv"]
+ModelId = Literal["flux-kontext-pro", "nano-banana", "flux-2-klein-9b-kv", "gpt-image-2.6-sunburst"]
 
 _PRESERVE_PEOPLE = (
     "Preserve each person's facial features, face shape, eyes, nose, jawline, hairstyle, facial hair, skin tone, age and gender presentation "
@@ -44,6 +44,7 @@ class AiModel:
     replicate: ProviderModel | None = None
     fal: ProviderModel | None = None
     runware: ProviderModel | None = None
+    ninerouter: ProviderModel | None = None
     prompt_prefixes: tuple[str, ...] = ()
     prompt_suffixes: tuple[str, ...] = _PRESERVE_PEOPLE
     reference_prompt: str = ""
@@ -51,7 +52,7 @@ class AiModel:
     @property
     def supports_reference_images(self) -> bool:
         """True if every cloud provider offering the model accepts a list of images"""
-        return all(provider.image_param_as_list for provider in (self.replicate, self.fal, self.runware) if provider)
+        return all(provider.image_param_as_list for provider in (self.replicate, self.fal, self.runware, self.ninerouter) if provider)
 
 
 MODELS: dict[ModelId, AiModel] = {
@@ -96,6 +97,13 @@ MODELS: dict[ModelId, AiModel] = {
         name="FLUX.2 [klein] 9B KV",
         # accepts up to 4 images, which covers the photo and the maximum of 3 style references.
         runware=ProviderModel(model_id="runware:400@6", image_param_name="referenceImages", image_param_as_list=True, output_sizes=_FLUX_SIZES),
+        reference_prompt=_REFERENCE_PROMPT,
+    ),
+    "gpt-image-2.6-sunburst": AiModel(
+        id="gpt-image-2.6-sunburst",
+        name="GPT Image 2.6 Sunburst",
+        # the output matches the aspect ratio of the first image.
+        ninerouter=ProviderModel(model_id="cx/gpt-image-2.6-sunburst", image_param_name="images", image_param_as_list=True),
         reference_prompt=_REFERENCE_PROMPT,
     ),
 }
