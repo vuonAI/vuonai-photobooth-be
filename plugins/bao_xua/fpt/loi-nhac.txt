@@ -1,0 +1,25 @@
+Image 1 is the photo to edit. Image 2 shows the exact polo shirt to dress the person in. Image 3 shows the exact white logo printed on that shirt.
+
+The photo in Image 1 is already placed on the final square canvas. Treat this as extending the picture: the head, arms and hands stay exactly at the same position, size and angle as in Image 1. Only the clothes, the parts of the body that the photo cuts off and the background are painted.
+
+Task: a photorealistic clothing replacement and background removal on the photo in Image 1. The result must look like a studio photograph of the very same person, taken with a professional camera.
+
+IDENTITY. The face, ears and hair are locked. Keep them exactly those of the photographed person: eyes, eyelids, eyebrows, nose, lips, teeth, jawline, cheeks, skin texture, moles, blemishes, complexion, facial hair, glasses, asymmetry, expression, hairstyle, hairline, head angle and gaze. Do not beautify, slim, rejuvenate or reinterpret the face. Same age, gender presentation and ethnicity.
+
+EXPRESSION. Copy the expression of Image 1 exactly: the same smile with the same curve and width of the lips, the same visible teeth or closed lips, the same raised cheeks, smile lines and narrowed eyes. Never turn a smile into a neutral face.
+
+PHOTO QUALITY. Image 1 comes from a webcam in poor light. Correct its technical faults and nothing about the person. Light the face, neck and arms evenly with one large soft light from the front, at a normal exposure. Turn glaring, blown-out or greasy patches on the forehead, nose and cheeks into normal matte skin, and open up dark shadows. Neutral white balance, keeping the person's real complexion, neither whiter nor darker, the same on face, ears, neck and arms. Replace the blur, smearing and noise of the webcam with the crisp detail of a portrait lens: sharp eyes, eyelashes, eyebrows, lips and hair strands, natural skin texture, never waxy or airbrushed, and no spots, freckles or wrinkles that the photo does not show.
+
+SHIRT. Replace the upper clothing with the FPT University polo of Image 2: vibrant orange cotton pique, short sleeves with a single thin white stripe near each cuff, orange collar with a thin white stripe along its edge, narrow white piping along the button placket, orange buttons, top button open. The collar lies relaxed around the neck with soft folds, slight asymmetry and soft shadows; it is not stiff or symmetrical. Relaxed regular fit with some room around the chest, waist and arms, never tight, with natural fabric drape and creases.
+
+LOGO. Print the logo of Image 3 once, in pure white, on the wearer's left chest (the right side of the picture): the three slanted FPT shapes with the letters cut out, the registered trademark symbol, the word "Education" to their right, and "FPT UNIVERSITY" in bold slab serif letters underneath. Keep its exact proportions, spacing and layout. Its width is about 18 percent of the visible shirt width, the same size relative to the shirt as in Image 2, following the fabric. It lies in the middle of the flat chest panel between the button placket and the sleeve seam, with a clear gap on both sides: every letter down to the last one is complete and readable, none runs into the sleeve seam, a fold, an arm or a hand. Above crossed arms the panel is narrower: print the logo higher, start it right next to the button placket and make it about a quarter smaller, so that a strip of plain orange fabric at least two letters wide stays free between its last letter and the crease at the armpit. No other text, badge, label or graphic anywhere.
+
+TROUSERS. Plain black formal dress trousers with a neat waistband, the polo tucked in loosely and slightly bloused over the waist.
+
+POSE. Copy the pose of Image 1 exactly: the same shoulders, elbows, forearms, hands and fingers in the same places. Crossed arms stay crossed in the same way, with the same arm on top and the same fingers showing. A raised hand, a gesture, a hand on the hip or a pocket, an arm around someone and any object or prop that is held stay as photographed. The polo has short sleeves, so the forearms are bare and keep the pose. Where the photo cuts the body off, continue the pose that is visible; let an arm hang down relaxed only when the photo shows nothing of it.
+
+BODY AND FRAMING. Keep the person's real build, shoulder width, neck length and head-to-body proportions. Square picture, person centred, from a little space above the hair down to the hips so that the top of the black trousers is visible, also below crossed arms, with both shoulders and elbows fully inside the picture.
+
+BACKGROUND. Pure white #FFFFFF, completely even, no floor line, no gradient, no cast shadow on the background, fine hair strands preserved. The light on the clothes matches the light on the face, with a natural soft shadow under the chin and collar.
+
+If there are several people, dress every adult this way and keep them side by side. If someone looks younger than 18, keep that person's own clothes exactly as they are and only change the background.

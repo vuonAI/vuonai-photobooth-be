@@ -9,7 +9,9 @@ from PIL import Image
 
 from photobooth.container import container
 from photobooth.plugins import pm
+from photobooth.plugins.filter_ai_restyler.config import DEFAULT_STYLES, AiStyle
 from photobooth.plugins.filter_ai_restyler.filter_ai_restyler import FilterAiRestyler
+from photobooth.plugins.filter_ai_restyler.models import MODELS
 
 COLORS = {"saigon-ao-dai": (200, 10, 10), "saigon-cong-tu": (10, 200, 10), "saigon-cho-noi": (10, 10, 200), "saigon-cai-luong": (200, 200, 10)}
 
@@ -98,12 +100,79 @@ def test_lunar_new_year_photos_are_portraits(ai, url: str):
         collection.delete_item(photo)
 
 
+def test_guests_choose_from_the_styles_of_the_admin_page(ai, url: str, monkeypatch: pytest.MonkeyPatch):
+    seen = []
+
+    def paint(self, image, style, size=None):
+        seen.append(style)
+        return Image.new("RGB", size or image.size)
+
+    monkeypatch.setattr(FilterAiRestyler, "do_filter", paint)
+    offered = AiStyle(id="anime", name="Anime", prompt="an anime drawing")
+    translated = next(style for style in DEFAULT_STYLES if style.id == "watercolor")
+    renamed = AiStyle(id="watercolor-2", name="My Watercolor", prompt="a watercolor")
+    hidden = AiStyle(id="hidden", name="Hidden", prompt="hidden", userselectable=False)
+    monkeypatch.setattr(ai._config, "styles", [offered, translated, renamed, hidden])
+    collection = container.mediacollection_service
+    real = collection.get_item_latest()
+
+    styles = requests.get(f"{url}/khach").json()["phong_cach"]
+    assert [(style["ma"], style["ten"]) for style in styles] == [
+        ("ai-anime", "Anime"),
+        ("ai-watercolor", "Màu nước"),
+        ("ai-watercolor-2", "My Watercolor"),
+    ]
+    assert all(style["mau"] in ai.mp_avail_filter() for style in styles)  # shows the sample picture of the style
+
+    assert requests.post(f"{url}/hoa-trang", data=json.dumps({"id": str(real.id), "kieu": "ai-hidden"})).status_code == 400
+    response = requests.post(f"{url}/hoa-trang", data=json.dumps({"id": str(real.id), "kieu": "ai-anime"}))
+    assert response.status_code == 200
+    photo = collection.get_item(UUID(response.json()["id"]))
+    try:
+        with Image.open(photo.processed) as image:
+            assert image.size == (1536, 1024)
+    finally:
+        collection.delete_item(photo)
+    assert seen[0].prompt.startswith("an anime drawing ") and "younger than 18" in seen[0].prompt
+    assert offered.prompt == "an anime drawing"  # the style of the admin page itself stays as it is
+
+
+def test_university_polo_on_a_white_square(ai, url: str, monkeypatch: pytest.MonkeyPatch):
+    seen = []
+
+    def paint(self, image, style, size=None):
+        seen.append((image.size, ai.build_prompt(style, MODELS["gpt-image-2.6-sunburst"]), style.reference_images))
+        picture = Image.new("RGB", size or image.size, (253, 254, 252))  # almost white, like the AI paints it
+        picture.paste((240, 110, 30), (400, 500, 800, 1248))
+        return picture
+
+    monkeypatch.setattr(FilterAiRestyler, "do_filter", paint)
+    collection = container.mediacollection_service
+    [style] = requests.get(f"{url}/khach").json()["fpt"]
+
+    response = requests.post(f"{url}/hoa-trang", data=json.dumps({"id": str(collection.get_item_latest().id), "kieu": style["ma"]}))
+
+    assert response.status_code == 200
+    photo = collection.get_item(UUID(response.json()["id"]))
+    try:
+        with Image.open(photo.processed) as image:
+            assert image.size == (1248, 1248)
+            assert image.convert("RGB").getpixel((5, 5)) == (255, 255, 255)
+            assert image.convert("RGB").getpixel((600, 900)) == pytest.approx((240, 110, 30), abs=6)
+    finally:
+        collection.delete_item(photo)
+    [(size, prompt, references)] = seen
+    assert size == (1248, 1248)
+    assert "younger than 18" in prompt and "style references only" not in prompt
+    assert len(references) == 2 and all(path.is_file() for path in references)
+
+
 def test_no_costumes_while_the_ai_plugin_is_disabled(ai, url: str, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(ai._config.common, "enabled", False)
     photo_id = str(container.mediacollection_service.get_item_latest().id)
 
     answer = requests.get(f"{url}/khach").json()
-    assert answer["hoa_trang"] == {} and answer["tet"] == []
+    assert answer["hoa_trang"] == {} and answer["tet"] == [] and answer["phong_cach"] == [] and answer["fpt"] == []
     assert requests.post(f"{url}/hoa-trang", data=json.dumps({"id": photo_id, "kieu": "saigon-ao-dai"})).status_code == 502
 
 

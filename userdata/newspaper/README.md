@@ -26,9 +26,14 @@ Rồi vào trang quản trị (`/#/admin`) và cài:
   `powershell -NoProfile -ExecutionPolicy Bypass -File userdata/newspaper/in-bao.ps1 "{filename}" "{printer_name}"`.
 - AI Style Filter (không bắt buộc): chọn Provider, điền API Key rồi bật Enabled. Màn hình khách sẽ có thêm:
   - mục Hóa trang ở tòa soạn: mỗi tờ báo có bốn kiểu riêng, AI vẽ đủ bốn ảnh cho khách lựa;
-  - mục Ảnh Tết ở màn đầu: chụp một lần, AI vẽ sáu ảnh dọc theo sáu concept.
+  - mục Ảnh Tết ở màn đầu: chụp một lần, AI vẽ sáu ảnh dọc theo sáu concept;
+  - mục Phong cách AI ở màn đầu: chụp một lần, khách chạm kiểu nào thì AI vẽ kiểu đó. Danh sách là các AI styles trong
+    trang quản trị, bỏ Offer to Users thì kiểu đó không hiện ở quầy;
+  - mục Áo FPT ở màn đầu: ảnh vuông nền trắng, khách mặc áo polo của trường và quần tây đen. AI thay áo quần và nền, giữ dáng
+    tay như ảnh chụp; nét mặt lấy của ảnh chụp, chỗ webcam làm cháy sáng hay mờ thì lấy chi tiết của ảnh AI. Ảnh áo, logo và
+    lời nhắc nằm trong `plugins/bao_xua/fpt/`.
 
-  Lời nhắc của mọi kiểu nằm trong `plugins/bao_xua/hoa_trang.py`. Đặt Max Concurrent Requests là 6 để các ảnh vẽ cùng
+  Lời nhắc của kiểu báo và ảnh Tết nằm trong `plugins/bao_xua/hoa_trang.py`. Đặt Max Concurrent Requests là 6 để các ảnh vẽ cùng
   lúc. Mỗi ảnh là một lượt gọi AI, và ảnh khách được gửi tới dịch vụ AI đã chọn. Ảnh Tết cần nhà cung cấp cho chọn khổ
   ảnh ra (9Router); nhà cung cấp khác thì ảnh ngang bị cắt hai bên thành ảnh dọc.
 

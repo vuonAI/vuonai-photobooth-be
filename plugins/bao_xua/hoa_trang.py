@@ -1,9 +1,9 @@
-"""Các kiểu ảnh AI: bốn kiểu hóa trang riêng cho mỗi tờ báo, và sáu concept ảnh Tết.
+"""Các kiểu ảnh AI: bốn kiểu hóa trang riêng cho mỗi tờ báo, sáu concept ảnh Tết, và các phong cách khai trong trang quản trị.
 
 Muốn đổi kiểu thì sửa ở đây, màn hình khách tự hiện theo. Tờ báo không có trong danh sách này thì không có mục hóa trang.
 """
 
-from photobooth.plugins.filter_ai_restyler.config import AiStyle
+from photobooth.plugins.filter_ai_restyler.config import DEFAULT_STYLES, AiStyle
 
 _CHUNG = (
     "Keep each person's face, expression, hairstyle, facial hair, skin tone, age, body shape and gender presentation unchanged and clearly "
@@ -375,4 +375,61 @@ KIEU_TET = (
     ),
 )
 
-KIEU_ANH = {kieu.id: kieu for kieu in (*(kieu for bo in KIEU_THEO_BAO.values() for kieu in bo), *KIEU_TET)}
+# mã kiểu -> (kiểu, khổ ảnh ra). Không ghi khổ thì ảnh ra đúng cỡ ảnh chụp để ghép vừa ô báo.
+KIEU_ANH: dict[str, tuple[AiStyle, tuple[int, int] | None]] = {
+    **{kieu.id: (kieu, None) for bo in KIEU_THEO_BAO.values() for kieu in bo},
+    **{kieu.id: (kieu, KHO_ANH_TET) for kieu in KIEU_TET},
+}
+
+
+# ---------- phong cách AI: lấy từ danh sách AI styles trong trang quản trị ----------
+KHO_PHONG_CACH = (1536, 1024)
+
+# Lời nhắc trong trang quản trị viết cho mọi loại ảnh; đứng ở quầy cho khách tự bấm thì cần thêm mấy điều này.
+_THEM_CHO_KHACH = (
+    "Fit everyone inside a horizontal 3:2 picture, with some space above every head. If this style comes with a costume, every adult wears "
+    "the complete costume, an original design that does not copy any film or comic character. All clothing is modest. If anyone looks younger "
+    "than 18, leave their own clothes exactly as they are and only apply the art style and the scene around them. No brand names, logos, "
+    "national flags, weapons, cigarettes or alcohol."
+)
+
+_TEN_VIET = {
+    "vintage-1920s": "Thập niên 1920",
+    "disposable-1996": "Máy phim 1996",
+    "pixar-3d": "Hoạt hình 3D",
+    "pixel-rpg": "Game 8-bit",
+    "gekiga": "Manga thập niên 80",
+    "anime": "Anime",
+    "astronaut": "Phi hành gia",
+    "lego": "Người gạch đồ chơi",
+    "cartoon": "Hoạt hình 2D",
+    "chibi": "Chibi",
+    "clay": "Đất nặn",
+    "comic": "Truyện tranh",
+    "cyberpunk": "Cyberpunk",
+    "elven-fantasy": "Tiên tộc",
+    "fashion-doll": "Búp bê",
+    "impasto": "Sơn dầu",
+    "impressionist": "Tranh ấn tượng",
+    "kaleidoscope": "Kính vạn hoa",
+    "kids": "Truyện thiếu nhi",
+    "marble": "Tượng cẩm thạch",
+    "medieval": "Trung cổ",
+    "mountain": "Leo núi",
+    "neotokyo": "Tokyo tương lai",
+    "pencil-sketch": "Vẽ chì",
+    "pop-art": "Pop art",
+    "renaissance": "Phục hưng",
+    "retro": "Minh họa retro",
+    "scifi": "Viễn tưởng",
+    "superhero": "Siêu anh hùng",
+    "vaporwave": "Vaporwave",
+    "watercolor": "Màu nước",
+}
+_TEN_GOC = {kieu.id: kieu.name for kieu in DEFAULT_STYLES}
+
+
+def phong_cach(kieu: AiStyle) -> AiStyle:
+    """Một phong cách trong trang quản trị, chỉnh cho khách ở quầy. Tên đã sửa trong trang quản trị thì giữ nguyên tên đó."""
+    ten = _TEN_VIET.get(kieu.id, kieu.name) if kieu.name == _TEN_GOC.get(kieu.id) else kieu.name
+    return kieu.model_copy(update={"id": f"ai-{kieu.id}", "name": ten, "prompt": f"{kieu.prompt.strip()} {_THEM_CHO_KHACH}"})

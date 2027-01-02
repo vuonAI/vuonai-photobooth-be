@@ -12,6 +12,8 @@ Cùng cổng đó, POST /hoa-trang nhờ plugin AI Style Filter vẽ lại tấm
 Kết quả là một ảnh mới trong thư viện, ảnh thật giữ nguyên, nên khách đổi qua lại và ghép báo như với mọi ảnh khác.
 Ở mục báo xưa, màn hình khách gọi bốn kiểu của tờ đang xem cho khách lựa, rồi xóa những ảnh khách không lấy.
 Ở mục ảnh Tết, một lần chụp gọi đủ sáu concept và giữ cả sáu ảnh dọc.
+Ở mục phong cách AI, khách tự chọn trong các AI styles của trang quản trị, chọn kiểu nào mới vẽ kiểu đó.
+Ở mục áo FPT, khách mặc áo polo của trường trên nền trắng, mặt giữ nguyên của ảnh chụp (ao_fpt.py).
 """
 
 import json
@@ -33,7 +35,8 @@ from photobooth.plugins.filter_ai_restyler.config import AiStyle
 from photobooth.plugins.filter_ai_restyler.filter_ai_restyler import FilterAiRestyler
 from photobooth.utils.helper import filename_str_time
 
-from .hoa_trang import KHO_ANH_TET, KIEU_ANH, KIEU_TET, KIEU_THEO_BAO
+from .ao_fpt import KIEU_FPT, ve_ao_fpt
+from .hoa_trang import KHO_PHONG_CACH, KIEU_ANH, KIEU_TET, KIEU_THEO_BAO, phong_cach
 from .trang_bao import BO_LOC, CAU_TIT, MayIn, viet_tit
 
 logger = logging.getLogger(__name__)
@@ -108,13 +111,13 @@ class BaoXua(BaseFilter):
                 self._tra(200, plugin.trang_thai())
 
             def _hoa_trang(self, anh_id: object, ma_kieu: object) -> None:
-                kieu = KIEU_ANH.get(str(ma_kieu))
+                kieu = (KIEU_ANH | {KIEU_FPT.id: (KIEU_FPT, None)} | plugin.cac_phong_cach()).get(str(ma_kieu))
                 if not kieu:
                     return self._tra(400, {"loi": "không có kiểu hóa trang này"})
                 try:
-                    moi = plugin.hoa_trang(UUID(str(anh_id)), kieu)
+                    moi = plugin.hoa_trang(UUID(str(anh_id)), *kieu)
                 except Exception as exc:
-                    logger.error("báo xưa: không hóa trang được ảnh %s kiểu %s: %s", anh_id, kieu.id, exc)
+                    logger.error("báo xưa: không hóa trang được ảnh %s kiểu %s: %s", anh_id, ma_kieu, exc)
                     return self._tra(502, {"loi": "không hóa trang được ảnh này"})
                 self._tra(200, {"id": str(moi)})
 
@@ -147,6 +150,12 @@ class BaoXua(BaseFilter):
             "hoa_trang": {slug: [{"ma": kieu.id, "ten": kieu.name} for kieu in bo] for slug, bo in KIEU_THEO_BAO.items()} if self._ai() else {},
             # các concept ảnh Tết, cũng rỗng khi plugin AI đang tắt
             "tet": [{"ma": kieu.id, "ten": kieu.name} for kieu in KIEU_TET] if self._ai() else [],
+            # các AI styles trong trang quản trị có bật Offer to Users; "mau" là bộ lọc cho xem ảnh mẫu của kiểu đó
+            "phong_cach": [
+                {"ma": ma, "ten": kieu.name, "mau": f"{FilterAiRestyler.__name__}.{ma.removeprefix('ai-')}"}
+                for ma, (kieu, _) in self.cac_phong_cach().items()
+            ],
+            "fpt": [{"ma": KIEU_FPT.id, "ten": KIEU_FPT.name}] if self._ai() else [],
             # dòng tít sẽ in trên từng tờ, để màn hình khách hiện cho khách đọc
             "tit": {slug: viet_tit(slug, khach.get("ten", ""), khach.get("chu_de", "")) for slug in self._may_in.mau},
         }
@@ -156,7 +165,12 @@ class BaoXua(BaseFilter):
         ai = next((plugin for plugin in pm.get_plugins() if isinstance(plugin, FilterAiRestyler)), None)
         return ai if ai and ai.mp_avail_filter() else None  # đang tắt thì không có bộ lọc nào
 
-    def hoa_trang(self, anh_id: UUID, kieu: AiStyle) -> UUID:
+    def cac_phong_cach(self) -> dict[str, tuple[AiStyle, tuple[int, int] | None]]:
+        ai = self._ai()
+        cho_khach = [phong_cach(kieu) for kieu in ai._config.styles if kieu.userselectable] if ai else []
+        return {kieu.id: (kieu, KHO_PHONG_CACH) for kieu in cho_khach}
+
+    def hoa_trang(self, anh_id: UUID, kieu: AiStyle, kho_anh: tuple[int, int] | None = None) -> UUID:
         """Thêm vào thư viện bản AI hóa trang của một tấm ảnh và trả về mã của bản đó."""
         # app nạp plugin trước khi dựng xong các dịch vụ, nên chỉ lấy chúng lúc dùng tới
         from photobooth.container import container
@@ -171,7 +185,7 @@ class BaoXua(BaseFilter):
         that = kho.get_item(anh_id)
         with Image.open(kho.cache.get_cached_repr(item=that, dimension="full", processed=False).filepath) as anh:
             anh = ImageOps.exif_transpose(anh).convert("RGB")
-            ket_qua = ai.do_filter(anh, kieu, size=KHO_ANH_TET if kieu in KIEU_TET else None)
+            ket_qua = ve_ao_fpt(ai, anh) if kieu is KIEU_FPT else ai.do_filter(anh, kieu, size=kho_anh)
 
         tep = Path(PATH_CAMERA_ORIGINAL, f"{filename_str_time()}_{kieu.id}.jpg")
         ket_qua.save(tep, quality=95)
