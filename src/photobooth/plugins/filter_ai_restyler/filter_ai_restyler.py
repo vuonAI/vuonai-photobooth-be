@@ -153,7 +153,8 @@ class FilterAiRestyler(BaseFilter[FilterAiRestylerConfig]):
     @staticmethod
     def build_prompt(style: AiStyle, model: AiModel) -> str:
         parts = [*model.prompt_prefixes, style.prompt, *model.prompt_suffixes]
-        if style.reference_images and model.supports_reference_images:
+        # a prompt that speaks of "Image 2" says itself what its references are for
+        if style.reference_images and model.supports_reference_images and "Image 2" not in style.prompt:
             parts.append(model.reference_prompt)
 
         return "\n\n".join(part.strip() for part in parts if part.strip())

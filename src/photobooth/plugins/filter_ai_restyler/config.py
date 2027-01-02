@@ -44,7 +44,7 @@ class AiStyle(BaseModel):
         default=[],
         max_length=MAX_REFERENCE_IMAGES,
         description=f"Optional style reference images (up to {MAX_REFERENCE_IMAGES}, jpg, png or webp) sent along with the photo, "
-        "so the model can copy their look. On Replicate, fal.ai and Runware this needs a model that supports reference images (Nano Banana, FLUX.2 [klein] 9B KV). 9Router always supports them. "
+        'so the model can copy their look. If the prompt mentions "Image 2" (the first reference, the photo is Image 1), it has to say itself what each reference is for. On Replicate, fal.ai and Runware this needs a model that supports reference images (Nano Banana, FLUX.2 [klein] 9B KV). 9Router always supports them. '
         "ComfyUI workflows receive them at the placeholders {{reference_1}} to {{reference_3}}.",
     )
     negative_prompt: str = Field(

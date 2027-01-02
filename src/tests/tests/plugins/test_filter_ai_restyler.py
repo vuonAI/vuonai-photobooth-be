@@ -698,6 +698,10 @@ def test_reference_prompt_only_with_references(plugin: FilterAiRestyler, tmp_pat
     assert model.reference_prompt not in plugin.build_prompt(plain, model)
     assert plugin.build_prompt(with_reference, model).endswith(model.reference_prompt)
 
+    # a prompt that explains the references itself is not contradicted
+    explained = with_reference.model_copy(update={"prompt": "dress the person of Image 1 in the shirt of Image 2"})
+    assert model.reference_prompt not in plugin.build_prompt(explained, model)
+
     # models without reference image support never get the reference prompt
     flux = MODELS["flux-kontext-pro"]
     assert plugin.build_prompt(with_reference, flux) == plugin.build_prompt(plain, flux)

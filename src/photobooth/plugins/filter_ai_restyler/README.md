@@ -79,7 +79,9 @@ sent along with the photo, so the model can copy their look. They are
 downscaled like the photo, and changing a reference image invalidates cached
 results. When a style has reference images, the model's reference prompt is
 appended to the prompt so the model knows that the first image is the photo
-and the others are style examples only.
+and the others are style examples only. A prompt that mentions "Image 2" (the
+first reference, the photo is Image 1) has to explain its references itself, the
+reference prompt is left out then.
 
 - **Replicate / fal.ai / Runware** — the photo and the references are sent as one list.
   This needs a model that supports reference images (Nano Banana). With
