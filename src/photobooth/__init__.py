@@ -4,6 +4,11 @@ import stat
 import subprocess
 from pathlib import Path
 
+from dotenv import load_dotenv
+
+# Load local secrets and payment settings before the app and plugin modules read os.environ.
+load_dotenv(Path.cwd() / ".env", override=False)
+
 # set locale to systems default
 try:
     locale.setlocale(locale.LC_ALL, "")

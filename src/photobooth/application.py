@@ -1,6 +1,7 @@
 """Application module."""
 
 import logging
+import os
 import signal
 import threading
 from contextlib import asynccontextmanager
@@ -12,6 +13,7 @@ from typing import Any
 from fastapi import FastAPI
 from fastapi.exception_handlers import http_exception_handler, request_validation_exception_handler
 from fastapi.exceptions import HTTPException, RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.requests import Request
 from fastapi.staticfiles import StaticFiles
 
@@ -107,6 +109,15 @@ def _create_app() -> FastAPI:
     _app.include_router(media_router)
     _app.include_router(static_router)
     _app.include_router(userdata_router)
+
+    payment_origins = [item.strip().rstrip("/") for item in os.environ.get("VUONAI_PAYMENT_RETURN_ORIGINS", "").split(",") if item.strip()]
+    payment_origins.extend(["http://localhost:8080", "http://127.0.0.1:8080"])
+    _app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(dict.fromkeys(payment_origins)),
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
 
     # also for convenience serve the share file so when a local hotspot is open it works just out of the box.
     _app.mount(

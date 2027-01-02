@@ -104,19 +104,31 @@ class BaoXua(BaseFilter):
                 except ValueError as exc:
                     return self._tra(400, {"loi": f"tin gửi không đọc được: {exc}"})
                 if duong_dan == "/hoa-trang":
-                    return self._hoa_trang(tin.get("id"), tin.get("kieu"))
+                    return self._hoa_trang(tin.get("id"), tin.get("kieu"), tin.get("payment_order"))
                 plugin.dat_khach(tin.get("ten"), tin.get("chu_de"))
                 self._tra(200, plugin.trang_thai())
 
-            def _hoa_trang(self, anh_id: object, ma_kieu: object) -> None:
+            def _hoa_trang(self, anh_id: object, ma_kieu: object, payment_order: object) -> None:
                 kieu = KIEU_ANH.get(str(ma_kieu))
                 if not kieu:
                     return self._tra(400, {"loi": "không có kiểu hóa trang này"})
+                from photobooth.routers.api.payments import consume_payment_use, refund_payment_use, update_payment_use_status
+
+                action = "tet" if kieu in KIEU_TET else "hoa_trang"
+                invoice = str(payment_order or "")
+                use_id = consume_payment_use(invoice, action) if invoice else None
+                if not use_id:
+                    return self._tra(402, {"loi": "thanh toán chưa hoàn tất hoặc đơn đã hết lượt"})
+                if not update_payment_use_status(invoice, use_id, "processing"):
+                    refund_payment_use(invoice, use_id, "fulfillment_state_update_failed")
+                    return self._tra(503, {"loi": "không cập nhật được trạng thái xử lý lượt"})
                 try:
                     moi = plugin.hoa_trang(UUID(str(anh_id)), kieu)
                 except Exception as exc:
+                    refund_payment_use(invoice, use_id)
                     logger.error("báo xưa: không hóa trang được ảnh %s kiểu %s: %s", anh_id, kieu.id, exc)
                     return self._tra(502, {"loi": "không hóa trang được ảnh này"})
+                update_payment_use_status(invoice, use_id, "succeeded")
                 self._tra(200, {"id": str(moi)})
 
         try:

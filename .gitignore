@@ -24,6 +24,7 @@ __pycache__
 # env to preconfigure photobooth
 .env
 .env.*
+!.env.example
 
 # pytest
 .coverage*
