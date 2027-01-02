@@ -495,6 +495,12 @@ class GroupActions(BaseModel):
                 name="Image",
                 id=action_ids.IMAGE,
             ),
+            SingleImageConfigurationSet(
+                jobcontrol=SingleImageJobControl(),
+                processing=SingleImageProcessing(),
+                name="ChupBao1",
+                id=action_ids.NEWSPAPER_IMAGE,
+            ),
         ],
         description="Capture single photos.",
     )

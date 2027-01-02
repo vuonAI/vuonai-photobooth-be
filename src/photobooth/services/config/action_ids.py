@@ -19,6 +19,7 @@ GpioReference = Annotated[str, Field(title="Action", json_schema_extra={"ui_sche
 
 # Stable factory IDs keep partial configurations and factory resets consistent.
 IMAGE = "Image001"
+NEWSPAPER_IMAGE = "ChupBao1"
 COLLAGE = "Collage1"
 ANIMATION = "Animate1"
 VIDEO = "Video001"

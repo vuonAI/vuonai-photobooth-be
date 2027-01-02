@@ -39,6 +39,7 @@ from .trang_bao import BO_LOC, CAU_TIT, MayIn, viet_tit
 logger = logging.getLogger(__name__)
 
 CONG = int(os.environ.get("BAO_XUA_CONG", "8001"))
+HOST = os.environ.get("BAO_XUA_HOST", "127.0.0.1")
 MAY_DUOC_GOI = {"127.0.0.1", "localhost", "::1"}  # chỉ trang mở từ chính máy này mới được gửi tên khách
 TEN_DAI_NHAT = 16
 _KHONG_HOP_LE = re.compile(r"[^0-9A-ZÀ-ỹ .'-]", re.IGNORECASE)
@@ -119,7 +120,7 @@ class BaoXua(BaseFilter):
                 self._tra(200, {"id": str(moi)})
 
         try:
-            self._cong = ThreadingHTTPServer(("127.0.0.1", CONG), NhanKhach)
+            self._cong = ThreadingHTTPServer((HOST, CONG), NhanKhach)
         except OSError as exc:
             logger.error("báo xưa: không mở được cổng %s để nhận tên khách: %s", CONG, exc)
             return

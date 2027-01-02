@@ -18,6 +18,8 @@ App chụp ảnh là photobooth-app (giấy phép MIT, xem `LICENSE.md`). Phần
     sh userdata/newspaper/dong-bo-giao-dien.sh
     uv run photobooth --host 127.0.0.1 --port 8000
 
+Ứng dụng Flutter trên máy khác trong cùng mạng cần backend lắng nghe LAN bằng `uv run photobooth --host 0.0.0.0 --port 8000`. Đặt `BAO_XUA_HOST=0.0.0.0` để plugin nhận kết nối từ app native và mở cổng plugin `8001` qua firewall. Mặc định plugin vẫn chỉ bind `127.0.0.1`.
+
 Rồi vào trang quản trị (`/#/admin`) và cài:
 
 - Actions, Image: thêm một hành động có ID `ChupBao1`, không khung, không tách nền, bộ lọc `original`.
